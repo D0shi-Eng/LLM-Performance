@@ -57,7 +57,7 @@ export function ServerControls({ snapshot, profile }: Props) {
   return (
     <div className="server-controls">
       <div className="control-row">
-        {profile ? null : (
+        {profile || profiles.length === 0 ? null : (
           <label className="field-inline">
             <span>{t("control.profile")}</span>
             <select

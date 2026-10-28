@@ -15,7 +15,11 @@ export function CpuCores({ host, format }: Props) {
   return (
     <section className="card detail-card" aria-labelledby="cpu-cores-title">
       <h2 id="cpu-cores-title">{t("cpu.title")}</h2>
-      <div className="core-grid" dir="ltr">
+      <div
+        className="core-grid"
+        dir="ltr"
+        style={{ gridTemplateColumns: `repeat(${Math.max(1, host.cpu_per_core.length)}, minmax(0, 1fr))` }}
+      >
         {host.cpu_per_core.map((load, index) => (
           <div
             key={index}
