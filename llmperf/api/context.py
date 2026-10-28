@@ -14,6 +14,7 @@ from llmperf.services.profile_importer import ProfileImporter
 from llmperf.services.server_supervisor import ServerSupervisor
 from llmperf.services.telemetry_hub import TelemetryHub
 from llmperf.services.thermal_guard import ThermalGuard
+from llmperf.services.tuner import Tuner
 
 
 @dataclass(frozen=True)
@@ -29,3 +30,4 @@ class ApiContext:
     lab: BenchLab
     results: ResultsStore
     external_url: str
+    tuner: Tuner

@@ -16,6 +16,7 @@ from llmperf.api import (
     routes_servers,
     routes_settings,
     routes_telemetry,
+    routes_tune,
     ws,
 )
 from llmperf.api.context import ApiContext
@@ -59,6 +60,7 @@ def create_app(
     routes_profiles.register(app, ctx)
     routes_servers.register(app, ctx)
     routes_bench.register(app, ctx)
+    routes_tune.register(app, ctx)
     ws.register(app, ctx, token, port)
     if static_dir is not None and static_dir.is_dir():
         app.mount("/", StaticFiles(directory=static_dir, html=True), name="ui")

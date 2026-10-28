@@ -60,6 +60,7 @@ async def _stream_events(websocket: WebSocket, ctx: ApiContext) -> None:
         (ctx.logs, lambda line: {"type": "server.log", "data": line}),
         (ctx.thermal, lambda a: {"type": "thermal.alert", "data": _alert(a)}),
         (ctx.lab, lambda p: {"type": "bench.progress", "data": asdict(p)}),
+        (ctx.tuner, lambda r: {"type": "tune.report", "data": asdict(r)}),
     ]
     subscriptions = [(source, source.subscribe(), encode) for source, encode in sources]
     forwarders = [

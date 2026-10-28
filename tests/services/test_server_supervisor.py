@@ -50,6 +50,9 @@ class FakeLauncher:
 
     def launch(self, argv, log_sink):
         self.argv, self.sink = argv, log_sink
+        if self.process.exit_code is not None:
+            # العملية السابقة انتهت؛ تشغيل جديد يعني عملية جديدة كما في الواقع
+            self.process = FakeProcess(pid=self.process.pid + 1)
         return self.process
 
 

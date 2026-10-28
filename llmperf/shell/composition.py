@@ -36,6 +36,7 @@ from llmperf.services.profile_importer import ProfileImporter
 from llmperf.services.server_supervisor import ServerSupervisor, SupervisorDeps
 from llmperf.services.telemetry_hub import TelemetryHub
 from llmperf.services.thermal_guard import ThermalGuard
+from llmperf.services.tuner import Tuner, TunerDeps
 from llmperf.shell.paths import app_data_dir, ui_dist_dir
 from llmperf.shell.tray_holder import TrayHolder
 
@@ -84,6 +85,12 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
 
     results = ResultsStore(data / "results.db")
     lab = _build_lab(fake, client, gpu, results)
+    tuner = Tuner(TunerDeps(supervisor, lab, fits.evaluate, gpu, profiles))
+
+    async def cancel_jobs() -> None:
+        # الإيقاف الحراري يلغي أي قياس أو ضبط قبل إيقاف الخادم
+        tuner.cancel()
+        lab.cancel()
 
     context = ApiContext(
         hub=hub,
@@ -91,12 +98,13 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
         profiles=profiles,
         supervisor=supervisor,
         logs=logs,
-        thermal=ThermalGuard(thresholds, supervisor, notifier, lab.cancel_async),
+        thermal=ThermalGuard(thresholds, supervisor, notifier, cancel_jobs),
         fits=fits,
         importer=ProfileImporter(profiles, (lambda exclude: []) if fake else find_llama_servers),
         lab=lab,
         results=results,
         external_url=EXTERNAL_SERVER_URL,
+        tuner=tuner,
     )
     return create_app(context, token, port, static_dir=ui_dist_dir())
 

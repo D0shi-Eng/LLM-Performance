@@ -14,6 +14,7 @@ from llmperf.services.bench_lab import BenchLab, BenchLabDeps, ServerInfo
 from llmperf.services.fit_service import FitService
 from llmperf.services.profile_importer import ProfileImporter
 from llmperf.services.thermal_guard import ThermalGuard
+from llmperf.services.tuner import Tuner, TunerDeps
 from tests.domain.test_vram import HYBRID_META
 from tests.services.test_bench_lab import FP, FakeClient, FakeGpu
 from tests.services.test_server_supervisor import World
@@ -52,6 +53,10 @@ class Env:
                 store=self.results,
             )
         )
+        fits = FitService(read_metadata=lambda path: HYBRID_META, gpu_totals=lambda: (16311, 300))
+        self.tuner = Tuner(
+            TunerDeps(supervisor, self.lab, fits.evaluate, FakeGpu([40]), self.profiles)
+        )
         self.context = ApiContext(
             hub=self.hub,
             settings=self.settings,
@@ -66,6 +71,7 @@ class Env:
             lab=self.lab,
             results=self.results,
             external_url="http://127.0.0.1:8080",
+            tuner=self.tuner,
         )
         self.app = create_app(self.context, TOKEN, PORT, static_dir=None, run_background=False)
         self.client = TestClient(self.app, base_url=f"http://{HOST}")
