@@ -163,10 +163,17 @@ body {
   white-space: nowrap;
 }
 
+/* ستة مربعات: صف واحد في الشاشات الواسعة أو 3×2، ولا يبقى مربع وحيد في صف */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--gap);
+}
+
+@media (min-width: 1200px) {
+  .kpi-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 
 .kpi,

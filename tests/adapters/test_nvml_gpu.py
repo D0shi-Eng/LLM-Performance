@@ -36,3 +36,16 @@ def test_fan_not_supported_gives_none():
 def test_falls_back_to_legacy_throttle_api():
     reading = NvmlGpu(nvml=FakeNvml(reasons=0x40, legacy_only=True)).read()
     assert reading.throttle == {ThrottleReason.HW_THERMAL}
+
+
+def test_vram_excludes_driver_reserved_memory_like_nvidia_smi():
+    assert NvmlGpu(nvml=FakeNvml()).read().vram_used_mb == 7400
+
+
+def test_vram_falls_back_to_v1_when_v2_missing():
+    nvml = FakeNvml()
+    del FakeNvml.nvmlMemory_v2
+    try:
+        assert NvmlGpu(nvml=nvml).read().vram_used_mb == 7661
+    finally:
+        FakeNvml.nvmlMemory_v2 = 0x02000028

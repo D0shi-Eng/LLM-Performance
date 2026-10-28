@@ -1,20 +1,22 @@
 import { useTranslation } from "react-i18next";
 
-import type { Gpu } from "../lib/telemetry";
+import type { Bottleneck } from "../lib/bottleneck";
 
 interface Props {
-  gpu: Gpu | null;
+  bottleneck: Bottleneck | null;
+  powerLimitW: number | null;
   format: (value: number, fractionDigits?: number) => string;
 }
 
 /** يشرح بلغة المستخدم لماذا لا يعمل الكرت بأقصى تردد الآن. */
-export function BottleneckBanner({ gpu, format }: Props) {
+export function BottleneckBanner({ bottleneck, powerLimitW, format }: Props) {
   const { t } = useTranslation();
-  if (!gpu?.bottleneck) return null;
+  if (!bottleneck) return null;
+  const limit = powerLimitW === null ? "—" : format(powerLimitW);
   return (
     <div className="banner banner-warn" role="status">
       <strong>{t("bottleneck.title")}</strong>
-      <span>{t(`bottleneck.${gpu.bottleneck}`, { limit: format(gpu.power_limit_w) })}</span>
+      <span>{t(`bottleneck.${bottleneck}`, { limit })}</span>
     </div>
   );
 }

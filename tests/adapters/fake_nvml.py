@@ -17,6 +17,7 @@ class FakeNvml:
     NVML_TEMPERATURE_GPU = 0
     NVML_CLOCK_GRAPHICS = 0
     NVML_CLOCK_MEM = 2
+    nvmlMemory_v2 = 0x02000028
 
     def __init__(self, *, reasons=0x4, fan=57, legacy_only=False):
         self.init_calls = 0
@@ -50,8 +51,11 @@ class FakeNvml:
     def nvmlDeviceGetUtilizationRates(self, h):
         return SimpleNamespace(gpu=96, memory=40)
 
-    def nvmlDeviceGetMemoryInfo(self, h):
-        return SimpleNamespace(used=7400 * 2**20, total=16311 * 2**20)
+    def nvmlDeviceGetMemoryInfo(self, h, version=None):
+        # v1 يحسب ذاكرة التعريف المحجوزة ضمن used؛ v2 يفصلها مثل nvidia-smi
+        if version is not None and version == getattr(self, "nvmlMemory_v2", None):
+            return SimpleNamespace(used=7400 * 2**20, total=16311 * 2**20, reserved=261 * 2**20)
+        return SimpleNamespace(used=7661 * 2**20, total=16311 * 2**20)
 
     def nvmlDeviceGetTemperature(self, h, sensor):
         return 62

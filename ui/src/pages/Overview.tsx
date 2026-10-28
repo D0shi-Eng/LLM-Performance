@@ -6,6 +6,7 @@ import { KpiTile, type Tone } from "../components/KpiTile";
 import { LiveChart } from "../components/LiveChart";
 import { ServerCard } from "../components/ServerCard";
 import { useFormat } from "../hooks/useFormat";
+import { recentBottleneck } from "../lib/bottleneck";
 import type { Digits } from "../lib/format";
 import type { Sample } from "../lib/telemetry";
 
@@ -47,7 +48,11 @@ export function Overview({ samples, latest, digits }: Props) {
 
   return (
     <>
-      <BottleneckBanner gpu={gpu} format={format} />
+      <BottleneckBanner
+        bottleneck={recentBottleneck(samples)}
+        powerLimitW={gpu?.power_limit_w ?? null}
+        format={format}
+      />
 
       <div className="kpi-grid">
         <KpiTile

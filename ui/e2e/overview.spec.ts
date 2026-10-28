@@ -1,0 +1,76 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const TOKEN = "e2e-token";
+
+// نحاكي جسر pywebview الذي يسلّم رمز الجلسة داخل النافذة الحقيقية
+async function openApp(page: Page) {
+  await page.addInitScript((token) => {
+    (window as unknown as { pywebview: unknown }).pywebview = {
+      api: { get_token: async () => token },
+    };
+  }, TOKEN);
+  await page.goto("/");
+}
+
+// مثل النافذة الحقيقية: الجسر يصل بعد تحميل الصفحة ثم يُطلق حدث pywebviewready
+async function openAppWithLateBridge(page: Page) {
+  await page.addInitScript((token) => {
+    setTimeout(() => {
+      (window as unknown as { pywebview: unknown }).pywebview = {
+        api: { get_token: async () => token },
+      };
+      window.dispatchEvent(new Event("pywebviewready"));
+    }, 500);
+  }, TOKEN);
+  await page.goto("/");
+}
+
+test.beforeEach(async ({ request }) => {
+  await request.put("/api/settings", {
+    headers: { "X-LLMPerf-Token": TOKEN },
+    data: { lang: "ar", digits: "latn" },
+  });
+});
+
+test("arabic rtl by default", async ({ page }) => {
+  await openApp(page);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect(page.locator('[data-testid^="kpi-"]')).toHaveCount(6);
+  await expect(page.getByRole("status")).toBeVisible({ timeout: 3_000 });
+  await expect(page.locator(".connection-open")).toBeVisible();
+});
+
+test("switch to english persists", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await page.waitForTimeout(300);
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.getByRole("heading", { name: "LLM Performance Studio" })).toBeVisible();
+});
+
+const dynamicParts = (page: Page) => [
+  page.locator(".chart-canvas"),
+  page.locator(".kpi-value"),
+  page.locator(".kpi-detail"),
+  page.getByRole("status"),
+];
+
+test("visual snapshots in both directions", async ({ page }) => {
+  await openApp(page);
+  await expect(page.locator('[data-testid^="kpi-"]')).toHaveCount(6);
+  await expect(page.getByRole("status")).toBeVisible();
+  await expect(page).toHaveScreenshot("overview-rtl.png", { mask: dynamicParts(page), fullPage: true });
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page.getByRole("status")).toBeVisible();
+  await expect(page).toHaveScreenshot("overview-ltr.png", { mask: dynamicParts(page), fullPage: true });
+});
+
+test("connects when the bridge is injected after load", async ({ page }) => {
+  await openAppWithLateBridge(page);
+  await expect(page.locator(".connection-open")).toBeVisible({ timeout: 5_000 });
+  await expect(page.locator('[data-testid^="kpi-"]')).toHaveCount(6);
+});

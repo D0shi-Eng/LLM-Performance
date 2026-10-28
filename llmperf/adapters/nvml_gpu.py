@@ -40,7 +40,7 @@ class NvmlGpu:
     def _read_device(self) -> GpuReading:
         nvml = self._nvml
         handle = nvml.nvmlDeviceGetHandleByIndex(self._index)
-        memory = nvml.nvmlDeviceGetMemoryInfo(handle)
+        memory = self._read_memory(handle)
         return GpuReading(
             name=_as_text(nvml.nvmlDeviceGetName(handle)),
             util_pct=int(nvml.nvmlDeviceGetUtilizationRates(handle).gpu),
@@ -54,6 +54,13 @@ class NvmlGpu:
             fan_pct=self._read_fan(handle),
             throttle=decode_throttle_reasons(self._read_throttle_mask(handle)),
         )
+
+    def _read_memory(self, handle: Any) -> Any:
+        # v2 يستثني ذاكرة التعريف المحجوزة فيطابق nvidia-smi (فرق ~260MB على RTX 5060 Ti)
+        version = getattr(self._nvml, "nvmlMemory_v2", None)
+        if version is None:
+            return self._nvml.nvmlDeviceGetMemoryInfo(handle)
+        return self._nvml.nvmlDeviceGetMemoryInfo(handle, version=version)
 
     def _read_fan(self, handle: Any) -> int | None:
         try:
