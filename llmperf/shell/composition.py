@@ -9,7 +9,12 @@ from fastapi import FastAPI
 
 from llmperf.adapters.bench_client import CompletionClient
 from llmperf.adapters.discovery import listening_ports, probe_port
-from llmperf.adapters.env_probe import probe_environment
+from llmperf.adapters.env_probe import (
+    probe_environment,
+    read_power_plan,
+    read_ram_info,
+    set_power_plan,
+)
 from llmperf.adapters.gguf_reader import read_gguf_metadata
 from llmperf.adapters.host_metrics import PsutilHost
 from llmperf.adapters.llama_http import LlamaHttp
@@ -30,6 +35,7 @@ from llmperf.domain.ports import GpuSource
 from llmperf.domain.rate import GenerationRateTracker
 from llmperf.domain.telemetry import ServerStatus
 from llmperf.i18n.catalog import Catalog
+from llmperf.services.advisor_service import AdvisorService, MachineFacts
 from llmperf.services.bench_lab import BenchLab, BenchLabDeps, ServerInfo
 from llmperf.services.discovery_service import DiscoveryService
 from llmperf.services.fit_service import FitService, GpuTotals
@@ -94,6 +100,15 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
         tuner.cancel()
         lab.cancel()
 
+    discovery = _build_discovery(fake, client, port)
+    advisor = AdvisorService(
+        latest=hub.latest,
+        discovered=discovery.last,
+        watched=lambda: probe.default_url,
+        read_facts=fake_server.fake_machine_facts if fake else _read_machine_facts,
+        set_power_plan=fake_server.fake_set_power_plan if fake else set_power_plan,
+    )
+
     context = ApiContext(
         hub=hub,
         settings=settings,
@@ -106,8 +121,9 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
         lab=lab,
         results=results,
         probe=probe,
-        discovery=_build_discovery(fake, client, port),
+        discovery=discovery,
         tuner=tuner,
+        advisor=advisor,
     )
     return create_app(context, token, port, static_dir=ui_dist_dir())
 
@@ -207,3 +223,8 @@ def _build_discovery(fake: bool, client: httpx.AsyncClient, own_port: int) -> Di
         probe=lambda port, process, pid: probe_port(client, port, process, pid),
         exclude_ports={own_port},
     )
+
+
+def _read_machine_facts() -> MachineFacts:
+    configured, part = read_ram_info()
+    return MachineFacts(read_power_plan(), configured, part)

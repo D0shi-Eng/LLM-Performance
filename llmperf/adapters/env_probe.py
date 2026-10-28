@@ -86,3 +86,19 @@ def _run(argv: list[str]) -> str:
 
 def _text(value: str | bytes) -> str:
     return value.decode() if isinstance(value, bytes) else value
+
+
+def read_ram_info() -> tuple[int | None, str]:
+    """(السرعة المهيأة فعليًا، رقم القطعة) لأول شريحة رام؛ رقم القطعة يكشف السرعة المقننة."""
+    command = (
+        "$m = Get-CimInstance Win32_PhysicalMemory | Select-Object -First 1; "
+        '"$($m.ConfiguredClockSpeed)|$($m.PartNumber)"'
+    )
+    speed, _, part = _powershell(command).partition("|")
+    return (int(speed) if speed.strip().isdigit() else None), part.strip()
+
+
+def set_power_plan(guid: str) -> bool:
+    """تبديل خطة الطاقة (لا يحتاج صلاحيات مدير) ثم التحقق من أنها صارت فعالة."""
+    _run(["powercfg", "/setactive", guid])
+    return read_power_plan() == guid

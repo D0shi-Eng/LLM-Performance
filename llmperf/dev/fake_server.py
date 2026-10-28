@@ -10,6 +10,7 @@ from llmperf.adapters.discovery import DiscoveredServer, ListeningPort
 from llmperf.domain.bench import IterationMetrics
 from llmperf.domain.profile import parse_command
 from llmperf.domain.telemetry import ServerStatus
+from llmperf.services.advisor_service import MachineFacts
 from llmperf.services.bench_lab import ServerInfo
 
 FAKE_METADATA: dict[str, object] = {
@@ -138,3 +139,15 @@ _FAKE_FOUND = {
 
 async def fake_probe_port(port: int, process: str, pid: int) -> DiscoveredServer | None:
     return _FAKE_FOUND.get(port)
+
+
+_FAKE_PLAN = ["381b4222-f694-41f0-9685-ff5bb260df2e"]
+
+
+def fake_machine_facts() -> MachineFacts:
+    return MachineFacts(_FAKE_PLAN[0], 4800, "AX5U6000C3616G-DTLAB")
+
+
+def fake_set_power_plan(guid: str) -> bool:
+    _FAKE_PLAN[0] = guid
+    return True

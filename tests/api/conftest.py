@@ -11,7 +11,9 @@ from llmperf.adapters.settings_store import SettingsStore
 from llmperf.adapters.switchable_probe import SwitchableServerProbe
 from llmperf.api.app import create_app
 from llmperf.api.context import ApiContext
+from llmperf.domain.advisor import BALANCED_PLAN
 from llmperf.domain.profile import parse_command
+from llmperf.services.advisor_service import AdvisorService, MachineFacts
 from llmperf.services.bench_lab import BenchLab, BenchLabDeps, ServerInfo
 from llmperf.services.discovery_service import DiscoveryService
 from llmperf.services.fit_service import FitService
@@ -45,6 +47,8 @@ class Env:
         self.profiles = ProfileStore(tmp_path / "profiles")
         self.running: list[RunningServer] = []
         self.discovered = []
+        self.plan = BALANCED_PLAN
+        self.power_switches: list[str] = []
         supervisor = self.world.supervisor()
         self.bench_info = ServerInfo(ready=True, n_ctx=16384, busy=0, build="b10683")
         self.results = ResultsStore(tmp_path / "results.db")
@@ -80,9 +84,21 @@ class Env:
                 self._probe_port,
             ),
             tuner=self.tuner,
+            advisor=AdvisorService(
+                latest=self.hub.latest,
+                discovered=lambda: [],
+                watched=lambda: "http://127.0.0.1:8080",
+                read_facts=lambda: MachineFacts(self.plan, 4800, "AX5U6000C3616G-DTLAB"),
+                set_power_plan=self._switch_plan,
+            ),
         )
         self.app = create_app(self.context, TOKEN, PORT, static_dir=None, run_background=False)
         self.client = TestClient(self.app, base_url=f"http://{HOST}")
+
+    def _switch_plan(self, guid):
+        self.power_switches.append(guid)
+        self.plan = guid
+        return True
 
     async def _probe_port(self, port, process, pid):
         return next((s for s in self.discovered if s.port == port), None)
