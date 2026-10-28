@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
+import { AdvisorPanel } from "../components/AdvisorPanel";
 import { BottleneckBanner } from "../components/BottleneckBanner";
 import { CpuCores } from "../components/CpuCores";
 import { DiscoveryPanel } from "../components/DiscoveryPanel";
@@ -112,6 +113,8 @@ export function Overview({ samples, latest, digits, snapshot = null }: Props) {
           detail={ofTotal(gb(host.ram_used_mb), gb(host.ram_total_mb))}
         />
       </div>
+
+      <AdvisorPanel />
 
       <div className="chart-grid">
         <LiveChart

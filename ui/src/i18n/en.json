@@ -220,7 +220,9 @@
     "tune_busy": "Tuning is already running.",
     "tune_not_measured": "A candidate that was not measured cannot be applied.",
     "tune_invalid_request": "Invalid tuning request (candidates between 1 and {{max_trials}}).",
-    "discovery_not_monitorable": "This server cannot be monitored (live monitoring is for llama.cpp servers only)."
+    "discovery_not_monitorable": "This server cannot be monitored (live monitoring is for llama.cpp servers only).",
+    "advisor_unknown_action": "Unknown action.",
+    "advisor_apply_failed": "The action was not applied; check Windows permissions."
   },
   "lab": {
     "title": "Performance lab",
@@ -323,5 +325,24 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System"
+  },
+  "advisor": {
+    "title": "Advisor",
+    "empty": "No advice right now: the machine is well tuned.",
+    "apply": "Apply",
+    "applied": "Applied",
+    "actions": {
+      "power_plan_high": "Enable High performance plan"
+    },
+    "items": {
+      "power_balanced_plan": "The \"Balanced\" power plan can lower CPU clocks during inference. \"High performance\" keeps them up.",
+      "ram_below_rated": "RAM runs at {{configured}} MHz while rated for {{rated}} MHz. Enable XMP/EXPO in BIOS (Ai Tweaker → AI Overclock Tuner → XMP I).",
+      "servers_competing": "Other model servers are holding GPU memory: {{servers}}. Stop them to free memory for the main model.",
+      "vram_low_headroom": "Only {{free_mb}} MB of GPU memory left; any larger context may run out of memory.",
+      "ram_swapping": "The system is swapping ({{swap_mb}} MB) and RAM is nearly full; this slows loading and processing.",
+      "context_huge": "A {{n_ctx}}-token context is very large and slows generation (measured on Bonsai: ~29 vs ~45 tok/s at 16k). Use the Lab to compare a smaller context.",
+      "gpu_hot": "GPU at {{temp_c}}°C. Improve airflow or undervolt.",
+      "gpu_power_capped": "The GPU runs at its power limit ({{limit_w}} W), the maximum allowed. Undervolting can raise clocks at the same power."
+    }
   }
 }
