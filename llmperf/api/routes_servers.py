@@ -49,10 +49,13 @@ def register(app: FastAPI, ctx: ApiContext) -> None:
         return JSONResponse(snapshot_to_dict(await ctx.supervisor.stop()))
 
     @app.get("/api/logs")
-    async def logs(lines: int = 200) -> Response:
+    async def logs(lines: int = 200, source: str = "server") -> Response:
         if not 1 <= lines <= MAX_LOG_LINES:
             return error("request.invalid_lines", 422, min=1, max=MAX_LOG_LINES)
-        return JSONResponse({"lines": ctx.logs.tail(lines)})
+        if source not in ("server", "app"):
+            return error("request.invalid_source", 422)
+        buffer = ctx.logs if source == "server" else ctx.activity
+        return JSONResponse({"lines": buffer.tail(lines)})
 
 
 async def _start(ctx: ApiContext, profile: ModelProfile) -> object:

@@ -167,7 +167,11 @@
     "pause": "Pause scrolling",
     "resume": "Resume scrolling",
     "empty": "No lines yet.",
-    "count": "{{n}} lines"
+    "count": "{{n}} lines",
+    "tab_server": "Server output",
+    "tab_app": "Tool activity",
+    "external_note": "The monitored server is external (started outside the tool), and Windows does not allow reading the output of a process the tool did not start. To see its output here, start it from the Models page, or follow the Tool activity tab.",
+    "app_empty": "No events yet."
   },
   "settings": {
     "title": "Settings",

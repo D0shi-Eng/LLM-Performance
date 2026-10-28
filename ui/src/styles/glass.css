@@ -407,3 +407,54 @@ input.invalid {
   flex-shrink: 0;
   padding-block: 6px;
 }
+
+/* قوائم الاختيار: نافذة الخيارات الأصلية في WebView2 لا تتبع الثيم، فنلوّن الخيارات
+   صراحةً بألوان صلبة (بلا شفافية) حتى لا يظهر نص فاتح على خلفية بيضاء */
+select option,
+select optgroup {
+  background-color: var(--menu-bg);
+  color: var(--menu-text);
+}
+
+select option:checked {
+  background-color: var(--accent);
+  color: #fff;
+}
+
+select option:disabled {
+  color: var(--text-muted);
+}
+
+/* تبويبات مجزأة (السجل) بنفس شكل مبدّل اللغة */
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+}
+
+.segmented button {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  padding-block: 5px;
+  padding-inline: 14px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.segmented button[aria-selected="true"] {
+  background: linear-gradient(135deg, var(--accent-2), var(--accent));
+  color: #fff;
+  box-shadow: var(--glow);
+}
+
+.alert-info {
+  background: color-mix(in srgb, var(--chart-1) 12%, transparent);
+  color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--chart-1) 35%, transparent);
+}

@@ -16,6 +16,7 @@ export interface LiveState {
   status: ConnectionStatus;
   server: ServerSnapshot | null;
   logs: string[];
+  appLogs: string[];
   alert: ThermalAlert | null;
   bench: BenchProgress | null;
   tune: TuneReport | null;
@@ -29,6 +30,7 @@ export function useLive(): LiveState {
   const [status, setStatus] = useState<ConnectionStatus>("connecting");
   const [server, setServer] = useState<ServerSnapshot | null>(null);
   const [logs, setLogs] = useState<string[]>([]);
+  const [appLogs, setAppLogs] = useState<string[]>([]);
   const [alert, setAlert] = useState<ThermalAlert | null>(null);
   const [bench, setBench] = useState<BenchProgress | null>(null);
   const [tune, setTune] = useState<TuneReport | null>(null);
@@ -40,6 +42,7 @@ export function useLive(): LiveState {
     const onEvent = (type: string, data: unknown) => {
       if (type === "server.state") setServer(data as ServerSnapshot);
       else if (type === "server.log") setLogs((current) => capped(current, String(data), LOG_CAPACITY));
+      else if (type === "app.log") setAppLogs((current) => capped(current, String(data), LOG_CAPACITY));
       else if (type === "bench.progress") setBench(data as BenchProgress);
       else if (type === "tune.report") setTune(data as TuneReport);
       else if (type === "thermal.alert") {
@@ -58,6 +61,9 @@ export function useLive(): LiveState {
       if (cancelled) return;
       setSamples((current) => [...(history ?? []), ...current].slice(-WINDOW_SIZE));
       if (Array.isArray(initialLogs?.lines)) setLogs(initialLogs.lines);
+      apiFetch<{ lines: string[] }>(`/api/logs?source=app&lines=${LOG_CAPACITY}`)
+        .then((body) => Array.isArray(body?.lines) && setAppLogs(body.lines))
+        .catch(() => undefined);
       // تقرير الضبط الأخير يبقى ظاهرًا بعد إعادة فتح النافذة
       tuneStatus()
         .then((report) => report && !Array.isArray(report) && setTune(report))
@@ -79,5 +85,5 @@ export function useLive(): LiveState {
     };
   }, []);
 
-  return { samples, latest: samples.at(-1) ?? null, status, server, logs, alert, bench, tune };
+  return { samples, latest: samples.at(-1) ?? null, status, server, logs, appLogs, alert, bench, tune };
 }

@@ -17,6 +17,7 @@ from llmperf.services.advisor_service import AdvisorService, MachineFacts
 from llmperf.services.bench_lab import BenchLab, BenchLabDeps, ServerInfo
 from llmperf.services.discovery_service import DiscoveryService
 from llmperf.services.fit_service import FitService
+from llmperf.services.log_buffer import LogBuffer
 from llmperf.services.profile_importer import ProfileImporter
 from llmperf.services.thermal_guard import ThermalGuard
 from llmperf.services.tuner import Tuner, TunerDeps
@@ -47,6 +48,7 @@ class Env:
         self.profiles = ProfileStore(tmp_path / "profiles")
         self.running: list[RunningServer] = []
         self.discovered = []
+        self.activity = LogBuffer()
         self.plan = BALANCED_PLAN
         self.power_switches: list[str] = []
         supervisor = self.world.supervisor()
@@ -71,6 +73,7 @@ class Env:
             profiles=self.profiles,
             supervisor=supervisor,
             logs=self.world.logs,
+            activity=self.activity,
             thermal=ThermalGuard(lambda: (75, 80), supervisor, NullNotifier(), _no_jobs),
             fits=FitService(
                 read_metadata=lambda path: HYBRID_META, gpu_totals=lambda: (16311, 300)

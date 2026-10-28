@@ -91,3 +91,25 @@ test("auto-tuning measures candidates and keeps current when no real gain", asyn
   await panel.getByRole("button", { name: "طبّق كنسخة جديدة" }).first().click();
   await expect(panel.getByText("حُفظ كنسخة")).toBeVisible();
 });
+
+test("dropdown options stay readable in dark theme", async ({ page, request }) => {
+  await request.put("/api/settings", { headers: { "X-LLMPerf-Token": TOKEN }, data: { theme: "dark" } });
+  await openApp(page);
+  await page.getByRole("button", { name: "المختبر" }).click();
+  const colors = await page.locator("select").first().evaluate((select) => {
+    const option = Array.from((select as HTMLSelectElement).options).find((item) => !item.selected)!;
+    const style = getComputedStyle(option);
+    return { background: style.backgroundColor, color: style.color };
+  });
+  await request.put("/api/settings", { headers: { "X-LLMPerf-Token": TOKEN }, data: { theme: "system" } });
+  // خلفية داكنة صلبة ونص فاتح: لا نص فاتح على أبيض
+  expect(colors.background).toBe("rgb(27, 31, 46)");
+  expect(colors.color).toBe("rgb(236, 238, 245)");
+});
+
+test("logs page has a tool activity tab", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "السجلات" }).click();
+  await page.getByRole("tab", { name: "نشاط الأداة" }).click();
+  await expect(page.getByTestId("log-view")).toContainText("Port scan", { timeout: 10_000 });
+});

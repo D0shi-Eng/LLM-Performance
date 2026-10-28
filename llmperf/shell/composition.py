@@ -35,6 +35,7 @@ from llmperf.domain.ports import GpuSource
 from llmperf.domain.rate import GenerationRateTracker
 from llmperf.domain.telemetry import ServerStatus
 from llmperf.i18n.catalog import Catalog
+from llmperf.services.activity_log import attach_activity_log
 from llmperf.services.advisor_service import AdvisorService, MachineFacts
 from llmperf.services.bench_lab import BenchLab, BenchLabDeps, ServerInfo
 from llmperf.services.discovery_service import DiscoveryService
@@ -58,6 +59,8 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
     settings = SettingsStore(data / "settings.json")
     profiles = ProfileStore(data / "profiles")
     logs = LogBuffer()
+    activity = LogBuffer()
+    attach_activity_log(activity)
     gpu: GpuSource = FakeGpuSource() if fake else NvmlGpu()
 
     if fake:
@@ -115,6 +118,7 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
         profiles=profiles,
         supervisor=supervisor,
         logs=logs,
+        activity=activity,
         thermal=ThermalGuard(thresholds, supervisor, notifier, cancel_jobs),
         fits=fits,
         importer=ProfileImporter(profiles, (lambda exclude: []) if fake else find_llama_servers),

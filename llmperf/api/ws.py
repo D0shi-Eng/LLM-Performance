@@ -58,6 +58,7 @@ async def _stream_events(websocket: WebSocket, ctx: ApiContext) -> None:
         (ctx.hub, lambda s: {"type": "telemetry.sample", "data": sample_to_dict(s)}),
         (ctx.supervisor, lambda s: {"type": "server.state", "data": snapshot_to_dict(s)}),
         (ctx.logs, lambda line: {"type": "server.log", "data": line}),
+        (ctx.activity, lambda line: {"type": "app.log", "data": line}),
         (ctx.thermal, lambda a: {"type": "thermal.alert", "data": _alert(a)}),
         (ctx.lab, lambda p: {"type": "bench.progress", "data": asdict(p)}),
         (ctx.tuner, lambda r: {"type": "tune.report", "data": asdict(r)}),

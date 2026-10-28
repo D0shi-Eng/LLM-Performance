@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
@@ -25,6 +26,8 @@ from llmperf.domain.bench import (
 )
 from llmperf.domain.ports import GpuSource
 from llmperf.domain.telemetry import primary_bottleneck
+
+_log = logging.getLogger(__name__)
 
 COOL_TEMP_C = 50
 COOL_WAIT_S = 120
@@ -145,6 +148,12 @@ class BenchLab:
 
     async def _run(self, request: BenchRequest) -> BenchRun:
         self._publish(BenchProgress("preparing"))
+        _log.info(
+            "Benchmark '%s' started on %s (%d repeats)",
+            request.label,
+            request.target_url,
+            request.repeats,
+        )
         info = await self._deps.server_info(request.target_url)
         if not info.ready:
             raise BenchRefused("bench.server_not_ready")
@@ -191,6 +200,7 @@ class BenchLab:
         )
         saved = BenchRun(**{**run.__dict__, "id": self._deps.store.save(run)})
         self._publish(BenchProgress(status))
+        _log.info("Benchmark '%s' %s (run #%s)", request.label, status, saved.id)
         return saved
 
     async def _measure_case(

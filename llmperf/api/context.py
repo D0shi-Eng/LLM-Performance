@@ -27,6 +27,7 @@ class ApiContext:
     profiles: ProfileStore
     supervisor: ServerSupervisor
     logs: LogBuffer
+    activity: LogBuffer
     thermal: ThermalGuard
     fits: FitService
     importer: ProfileImporter

@@ -62,3 +62,10 @@ def test_websocket_sends_server_state_after_auth(env):
         message = ws.receive_json()
     assert message["type"] == "server.state"
     assert message["data"]["state"] == "stopped"
+
+
+def test_activity_log_source(env):
+    env.activity.append("10:00:00 INFO    Port scan: 18 listening ports, 1 model servers")
+    body = env.client.get("/api/logs?source=app&lines=5", headers=HEADERS).json()
+    assert body["lines"][-1].endswith("1 model servers")
+    assert env.client.get("/api/logs?source=disk", headers=HEADERS).status_code == 422

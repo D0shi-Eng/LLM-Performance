@@ -242,3 +242,14 @@ async def test_subscribers_see_state_changes(world):
 
 async def test_stop_when_idle_is_harmless(world):
     assert (await world.supervisor().stop()).state == SupervisorState.STOPPED
+
+
+async def test_lifecycle_is_logged_for_the_activity_view(world, caplog):
+    import logging
+
+    caplog.set_level(logging.INFO, logger="llmperf")
+    supervisor = world.supervisor()
+    await supervisor.start(PROFILE)
+    await supervisor.stop()
+    text = caplog.text
+    assert "bonsai2-27b" in text and "ready" in text.lower() and "stopped" in text.lower()

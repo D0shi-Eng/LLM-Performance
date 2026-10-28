@@ -45,7 +45,13 @@ export function App() {
           ) : null}
           {page === "models" ? <Models snapshot={live.server} /> : null}
           {page === "lab" ? <Lab progress={live.bench} snapshot={live.server} tune={live.tune} /> : null}
-          {page === "logs" ? <Logs lines={live.logs} /> : null}
+          {page === "logs" ? (
+            <Logs
+              lines={live.logs}
+              appLines={live.appLogs}
+              external={live.latest?.server.ownership !== "owned"}
+            />
+          ) : null}
           {page === "settings" ? <Settings /> : null}
         </main>
       </div>

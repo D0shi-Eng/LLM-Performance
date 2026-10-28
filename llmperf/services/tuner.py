@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Literal, Protocol
@@ -20,6 +21,8 @@ from llmperf.domain.tuning import Candidate, tuning_candidates
 from llmperf.services.bench_lab import BenchRequest
 from llmperf.services.fit_service import ProfileFit
 from llmperf.services.server_supervisor import StartRefused, SupervisorSnapshot, SupervisorState
+
+_log = logging.getLogger(__name__)
 
 TUNE_CASE = BenchCase(4096, 128)
 TUNE_REPEATS = 3
@@ -123,6 +126,7 @@ class Tuner:
         self._cancel_requested = False
         trials: list[Trial] = []
         self._update(base, trials, len(candidates), running=True)
+        _log.info("Tuning %s v%s with %d candidates", base.id, base.version, len(candidates))
         for candidate in candidates:
             trial = await self._try(candidate)
             trials.append(trial)
@@ -133,6 +137,7 @@ class Tuner:
         drift = None if cancelled else await self._baseline_drift(candidates[0], trials)
         drifted = drift is not None and abs(drift) >= MIN_EFFECT * 100
         recommended = None if cancelled or drifted else _recommend(trials)
+        _log.info("Tuning finished: recommended=%s drift=%s%%", recommended, drift)
         return self._update(
             base,
             trials,

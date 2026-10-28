@@ -114,6 +114,7 @@ class ServerSupervisor:
         async with self._lock:
             self.preflight(profile)
             self._profile = profile
+            _log.info("Starting %s v%s on port %s", profile.id, profile.version, profile.port)
             self._set(SupervisorState.STARTING)
             self._process = self._deps.launcher.launch(build_argv(profile), self._deps.logs.append)
             self._set(SupervisorState.LOADING)
@@ -128,6 +129,7 @@ class ServerSupervisor:
             process, self._process = self._process, None
             await asyncio.to_thread(process.terminate_and_wait, STOP_TIMEOUT_S)
             self._deps.probe.reset()
+            _log.info("Server %s stopped", self._profile.id if self._profile else "?")
             self._profile = None
             self._set(SupervisorState.STOPPED)
             return self._snapshot
@@ -156,6 +158,7 @@ class ServerSupervisor:
                 return self._fail("server.crashed")
             if await self._deps.health(profile.base_url) is ServerStatus.READY:
                 self._deps.probe.target(profile.base_url, Ownership.OWNED)
+                _log.info("Server %s is ready at %s", profile.id, profile.base_url)
                 self._set(SupervisorState.READY)
                 self._watcher = asyncio.create_task(self._watch_exit())
                 return self._snapshot

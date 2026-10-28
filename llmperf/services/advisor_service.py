@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -20,6 +21,8 @@ from llmperf.domain.advisor import (
     rated_ram_mhz,
 )
 from llmperf.domain.telemetry import TelemetrySample
+
+_log = logging.getLogger(__name__)
 
 FACTS_TTL_S = 60.0
 _ACTIONS = {"power_plan_high": HIGH_PERFORMANCE_PLAN}
@@ -67,6 +70,7 @@ class AdvisorService:
         if action not in _ACTIONS:
             raise ValueError(f"unknown action: {action}")
         applied = self._set_power_plan(_ACTIONS[action])
+        _log.info("Advisor action %s applied=%s", action, applied)
         # نعيد قراءة الحقائق فورًا حتى تختفي التوصية التي عولجت
         self._facts = None
         return applied

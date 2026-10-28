@@ -12,7 +12,7 @@ beforeEach(async () => {
 });
 
 test("filter narrows lines case-insensitively", async () => {
-  render(<Logs lines={["load_tensors: CUDA0", "srv  update_slots", "CUDA error: out of memory"]} />);
+  render(<Logs lines={["load_tensors: CUDA0", "srv  update_slots", "CUDA error: out of memory"]} appLines={[]} external={false} />);
   await userEvent.type(screen.getByRole("searchbox"), "cuda");
   const view = screen.getByTestId("log-view");
   expect(view).toHaveTextContent("load_tensors: CUDA0");
@@ -21,11 +21,18 @@ test("filter narrows lines case-insensitively", async () => {
 });
 
 test("log view stays ltr inside the arabic page", () => {
-  render(<Logs lines={["x"]} />);
+  render(<Logs lines={["x"]} appLines={[]} external={false} />);
   expect(screen.getByTestId("log-view")).toHaveAttribute("dir", "ltr");
 });
 
-test("empty log shows a placeholder", () => {
-  render(<Logs lines={[]} />);
-  expect(screen.getByTestId("log-view")).toHaveTextContent(ar.logs.empty);
+test("external server explains why server output is empty", () => {
+  render(<Logs lines={[]} appLines={[]} external />);
+  expect(screen.getByRole("note")).toHaveTextContent(ar.logs.external_note.slice(0, 20));
+});
+
+test("activity tab shows tool events", async () => {
+  render(<Logs lines={[]} appLines={["10:00:00 INFO    Port scan: 18 listening ports"]} external />);
+  await userEvent.click(screen.getByRole("tab", { name: ar.logs.tab_app }));
+  expect(screen.getByTestId("log-view")).toHaveTextContent("Port scan: 18 listening ports");
+  expect(screen.queryByRole("note")).toBeNull();
 });

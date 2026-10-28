@@ -7,12 +7,15 @@ STOP يلغي أي قياس جارٍ ثم يوقف الخادم المملوك �
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Protocol
 
 from llmperf.domain.telemetry import TelemetrySample
 from llmperf.domain.thermal import ThermalEvent, ThermalPolicy
+
+_log = logging.getLogger(__name__)
 
 Thresholds = tuple[int, int]
 
@@ -58,6 +61,7 @@ class ThermalGuard:
             await self._cancel_jobs()
             if self._server.owned_pid() is not None:
                 await self._server.stop()
+        _log.warning("Thermal event %s at %s C", event, temp)
         params = {"temp_c": temp} if temp is not None else {}
         self._notifier.notify(f"thermal.{event}", **params)
         self._publish(ThermalAlert(event, temp))

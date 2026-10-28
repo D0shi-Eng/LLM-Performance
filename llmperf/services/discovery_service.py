@@ -44,4 +44,10 @@ class DiscoveryService:
 
         results = await asyncio.gather(*(check(item) for item in ports))
         self._last = sorted((r for r in results if r is not None), key=lambda s: s.port)
+        _log.info(
+            "Port scan: %d listening ports, %d model servers %s",
+            len(ports),
+            len(self._last),
+            [f"{s.kind}:{s.port}" for s in self._last],
+        )
         return self.last()

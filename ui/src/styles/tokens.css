@@ -14,6 +14,8 @@
   --blob-4: rgb(255 196 170 / 38%);
   --glass: rgb(255 255 255 / 55%);
   --glass-strong: rgb(255 255 255 / 72%);
+  --menu-bg: #ffffff;
+  --menu-text: #1c1c26;
   --glass-border: rgb(255 255 255 / 75%);
   --glass-edge: rgb(20 20 40 / 8%);
   --blur: 20px;
@@ -52,6 +54,8 @@
     --blob-4: rgb(255 125 107 / 12%);
     --glass: rgb(24 28 42 / 55%);
     --glass-strong: rgb(30 34 50 / 78%);
+    --menu-bg: #1b1f2e;
+    --menu-text: #eceef5;
     --glass-border: rgb(255 255 255 / 9%);
     --glass-edge: rgb(255 255 255 / 8%);
     --text: #eceef5;
@@ -81,6 +85,8 @@
   --blob-4: rgb(255 125 107 / 12%);
   --glass: rgb(24 28 42 / 55%);
   --glass-strong: rgb(30 34 50 / 78%);
+  --menu-bg: #1b1f2e;
+  --menu-text: #eceef5;
   --glass-border: rgb(255 255 255 / 9%);
   --glass-edge: rgb(255 255 255 / 8%);
   --text: #eceef5;
