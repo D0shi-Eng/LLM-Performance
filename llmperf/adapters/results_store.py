@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import sqlite3
+from collections.abc import Iterator
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
@@ -65,8 +67,11 @@ class ResultsStore:
             row = db.execute("SELECT id, payload FROM runs WHERE id = ?", (run_id,)).fetchone()
         return _from_payload(*row) if row else None
 
-    def _connect(self) -> sqlite3.Connection:
-        return sqlite3.connect(self._path)
+    @contextlib.contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        # "with" على اتصال sqlite يُنهي المعاملة فقط ولا يغلقه؛ الإغلاق صريح هنا
+        with contextlib.closing(sqlite3.connect(self._path)) as db, db:
+            yield db
 
 
 def _to_payload(run: BenchRun) -> dict[str, Any]:

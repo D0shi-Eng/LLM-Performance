@@ -143,7 +143,7 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
         tuner=tuner,
         advisor=advisor,
     )
-    return create_app(context, token, port, static_dir=ui_dist_dir())
+    return create_app(context, token, port, static_dir=ui_dist_dir(), on_shutdown=[client.aclose])
 
 
 def _build_supervisor(

@@ -16,7 +16,9 @@ const MAX_REPEATS = 20;
 export function BenchRunPanel({ progress, snapshot }: Props) {
   const { t } = useTranslation();
   const managedReady = snapshot?.state === "ready";
-  const [target, setTarget] = useState<"owned" | "external">(managedReady ? "owned" : "external");
+  // الهدف يتبع حالة الخادم المُدار حتى يختار المستخدم بنفسه؛ عندها يثبت اختياره
+  const [chosen, setChosen] = useState<"owned" | "external" | null>(null);
+  const target = chosen ?? (managedReady ? "owned" : "external");
   const [repeats, setRepeats] = useState(5);
   const [label, setLabel] = useState("");
   const [problem, setProblem] = useState<{ key: string; params: Record<string, unknown> } | null>(null);
@@ -42,7 +44,7 @@ export function BenchRunPanel({ progress, snapshot }: Props) {
           <select
             value={target}
             disabled={running}
-            onChange={(event) => setTarget(event.target.value as "owned" | "external")}
+            onChange={(event) => setChosen(event.target.value as "owned" | "external")}
           >
             <option value="owned">{t("lab.target_owned")}</option>
             <option value="external">{t("lab.target_external")}</option>

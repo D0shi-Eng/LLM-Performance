@@ -1,6 +1,8 @@
 import pytest
+from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
+from llmperf.api.app import create_app
 from tests.api.conftest import HEADERS, PORT, TOKEN
 
 
@@ -92,3 +94,18 @@ def test_ws_rejects_bad_host(env):
     ):
         ws.receive_json()
     assert exc.value.code == 4403
+
+
+def test_shutdown_callbacks_run_when_app_stops(env):
+    # مراجعة M4: عميل httpx المشترك يُغلق عند إيقاف التطبيق
+    closed: list[str] = []
+
+    async def close_client() -> None:
+        closed.append("http")
+
+    app = create_app(
+        env.context, TOKEN, PORT, static_dir=None, run_background=False, on_shutdown=[close_client]
+    )
+    with TestClient(app):
+        assert closed == []
+    assert closed == ["http"]

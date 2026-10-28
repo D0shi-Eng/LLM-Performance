@@ -47,3 +47,20 @@ def test_one_unusual_server_does_not_block_the_others(tmp_path):
     assert result.imported == ["good"]
     assert [item.pid for item in result.skipped] == [1, 3]
     assert all(item.reason for item in result.skipped)
+
+
+def test_non_latin_names_get_distinct_stable_ids(tmp_path):
+    # مراجعة M2: اسمان عربيان مختلفان كانا يصبحان "model" فيندمجان في ملف واحد
+    first = tmp_path / "نموذج-أول.gguf"
+    second = tmp_path / "نموذج-ثان.gguf"
+    for path in (first, second):
+        path.write_bytes(b"GGUF")
+    running = [
+        RunningServer(pid=1, argv=["llama-server.exe", "-m", str(first)]),
+        RunningServer(pid=2, argv=["llama-server.exe", "-m", str(second)]),
+    ]
+    importer = ProfileImporter(ProfileStore(tmp_path / "profiles"), lambda exclude: running)
+    ids = importer.import_running(exclude_pids=set())
+    assert len(set(ids)) == 2
+    assert all(i.startswith("model-") for i in ids)
+    assert importer.import_running(exclude_pids=set()) == ids

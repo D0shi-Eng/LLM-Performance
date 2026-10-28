@@ -6,43 +6,20 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
 import psutil
 
+from llmperf.domain.discovery import DiscoveredServer, ListeningPort
+
+__all__ = ["DiscoveredServer", "ListeningPort", "listening_ports", "probe_port"]
+
 LOCALHOST = "127.0.0.1"
 _LOCAL_BIND = {"127.0.0.1", "0.0.0.0", "::", "::1"}
 _PROBE_TIMEOUT_S = 0.6
 
-# الأنواع التي تستطيع الأداة مراقبتها وقياسها مباشرة
-_MONITORABLE = {"llama.cpp"}
-
 _PROCESS_NAMES = {"lm studio": "lm-studio", "lms": "lm-studio", "jan": "jan", "vllm": "vllm"}
-
-
-@dataclass(frozen=True)
-class ListeningPort:
-    port: int
-    pid: int
-    process: str
-
-
-@dataclass(frozen=True)
-class DiscoveredServer:
-    url: str
-    port: int
-    kind: str
-    process: str
-    pid: int
-    models: list[str] = field(default_factory=list)
-    loaded: list[str] = field(default_factory=list)
-    build: str | None = None
-
-    @property
-    def monitorable(self) -> bool:
-        return self.kind in _MONITORABLE
 
 
 def listening_ports(exclude: set[int]) -> list[ListeningPort]:

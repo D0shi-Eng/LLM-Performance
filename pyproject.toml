@@ -34,7 +34,12 @@ testpaths = ["tests"]
 markers = ["hardware: needs real GPU, manual only"]
 addopts = "-m 'not hardware'"
 # تحذير من مكتبة طرف ثالث لا يخص كودنا
-filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]
+filterwarnings = [
+    "ignore:Using `httpx` with `starlette.testclient`",
+    # أي مورد يُترك مفتوحًا (اتصال، أنبوب، ملف) يُفشل الاختبارات بدل تحذير يمر
+    "error::ResourceWarning",
+    "error::pytest.PytestUnraisableExceptionWarning",
+]
 
 [tool.ruff]
 line-length = 100

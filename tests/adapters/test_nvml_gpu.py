@@ -1,3 +1,5 @@
+import logging
+
 from llmperf.adapters.nvml_gpu import NvmlGpu
 from llmperf.domain.telemetry import ThrottleReason
 from tests.adapters.fake_nvml import FakeNvml
@@ -49,3 +51,19 @@ def test_vram_falls_back_to_v1_when_v2_missing():
         assert NvmlGpu(nvml=nvml).read().vram_used_mb == 7661
     finally:
         FakeNvml.nvmlMemory_v2 = 0x02000028
+
+
+def test_unavailable_warning_logged_once_until_recovery(caplog):
+    # مراجعة M7: كل عينة (مرة في الثانية) كانت تكتب تحذيرًا فيمتلئ السجل
+    nvml = FakeNvml()
+    nvml.fail_next_init = 3
+    gpu = NvmlGpu(nvml)
+    with caplog.at_level(logging.INFO, logger="llmperf.adapters.nvml_gpu"):
+        for _ in range(3):
+            assert gpu.read() is None
+        assert gpu.read() is not None
+        nvml.fail_reads = 1
+        assert gpu.read() is None
+    messages = [record.getMessage() for record in caplog.records]
+    assert [m.startswith("NVML unavailable") for m in messages].count(True) == 2
+    assert any(m.startswith("NVML recovered") for m in messages)

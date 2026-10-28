@@ -96,6 +96,7 @@ def main(
     env: Mapping[str, str] | None = None,
     acquire: Callable[[Path], SingleInstance | None] = acquire_single_instance,
     launch: Callable[[Options, str], None] = launch,
+    focus_existing: Callable[[], bool] | None = None,
 ) -> int:
     env = os.environ if env is None else env
     ensure_streams(app_data_dir() / "logs")
@@ -108,7 +109,10 @@ def main(
         return 0
     instance = acquire(app_data_dir() / "app.lock")
     if instance is None:
-        # نسخة أخرى تعمل: نخرج بهدوء بدل فتح منفذ ونافذة ثانية
+        # نسخة أخرى تعمل: نُظهر نافذتها بدل فتح منفذ ونافذة ثانية
+        if focus_existing is None:
+            from llmperf.shell.focus import focus_existing_window as focus_existing
+        focus_existing()
         return 0
     try:
         launch(options, resolve_token(env, options.fake))

@@ -27,6 +27,16 @@ _PORT_FLAG = "--port"
 
 _WILDCARD_HOSTS = {"0.0.0.0", "::", "[::]"}
 
+
+class ProfileError(Exception):
+    """خطأ في ملف إعدادات برمز قابل للترجمة في الواجهة."""
+
+    def __init__(self, code: str, **params: object) -> None:
+        super().__init__(code)
+        self.code = code
+        self.params = params
+
+
 _INTEGER = re.compile(r"^-?\d+$")
 _NUMERIC = re.compile(r"^-?\d+(\.\d+)?$")
 

@@ -13,19 +13,12 @@ from typing import Any
 
 import tomli_w
 
-from llmperf.domain.profile import DEFAULT_LOAD_TIMEOUT_S, ModelProfile
+from llmperf.domain.profile import DEFAULT_LOAD_TIMEOUT_S, ModelProfile, ProfileError
+
+__all__ = ["ProfileError", "ProfileStore"]
 
 _VALID_ID = re.compile(r"^[a-z0-9-]{1,48}$")
 _VERSION_FILE = re.compile(r"^v(\d+)\.toml$")
-
-
-class ProfileError(Exception):
-    """خطأ برمز قابل للترجمة في الواجهة."""
-
-    def __init__(self, code: str, **params: object) -> None:
-        super().__init__(code)
-        self.code = code
-        self.params = params
 
 
 class ProfileStore:

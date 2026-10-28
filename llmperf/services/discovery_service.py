@@ -6,7 +6,7 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 
-from llmperf.adapters.discovery import DiscoveredServer, ListeningPort
+from llmperf.domain.discovery import DiscoveredServer, ListeningPort
 
 _log = logging.getLogger(__name__)
 _CONCURRENCY = 16

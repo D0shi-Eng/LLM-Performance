@@ -13,6 +13,8 @@ from llmperf.domain.profile import ModelProfile, with_flag
 UBATCH_SIZES = (1024, 2048)
 QUALITY_KV = "q8_0"
 _CTX_FLAGS = ("-c", "--ctx-size")
+_KV_K_FLAGS = ("--cache-type-k", "-ctk")
+_KV_V_FLAGS = ("--cache-type-v", "-ctv")
 _DEFAULT_CTX = 4096
 _DEFAULT_UBATCH = 512
 
@@ -35,10 +37,11 @@ def tuning_candidates(base: ModelProfile) -> list[Candidate]:
             profile = with_flag(with_flag(base, "-ub", size), "-b", batch)
             candidates.append(Candidate(f"ub-{size}", profile))
 
-    if (flags.get("--cache-type-k"), flags.get("--cache-type-v")) != (QUALITY_KV, QUALITY_KV):
-        quality = with_flag(
-            with_flag(base, "--cache-type-k", QUALITY_KV), "--cache-type-v", QUALITY_KV
-        )
+    # الخيار قد يُكتب بالاسم الطويل أو المختصر؛ نعدّل الموجود ولا نضيف نسخة ثانية منه
+    k_key = next((key for key in _KV_K_FLAGS if key in flags), _KV_K_FLAGS[0])
+    v_key = next((key for key in _KV_V_FLAGS if key in flags), _KV_V_FLAGS[0])
+    if (flags.get(k_key), flags.get(v_key)) != (QUALITY_KV, QUALITY_KV):
+        quality = with_flag(with_flag(base, k_key, QUALITY_KV), v_key, QUALITY_KV)
         candidates.append(Candidate(f"kv-{QUALITY_KV}", quality))
 
     ctx_key = next((key for key in _CTX_FLAGS if key in flags), "-c")

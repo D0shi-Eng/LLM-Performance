@@ -65,3 +65,18 @@ def test_variants_already_in_base_are_not_repeated():
 
 def test_candidates_never_save_versions():
     assert all(c.profile.version == BASE.version for c in tuning_candidates(BASE))
+
+
+def test_short_kv_flags_already_q8_do_not_duplicate_baseline():
+    # مراجعة M8: -ctk/-ctv المختصرة كانت تُهمل فيتكرر المرشح نفسه
+    base = parse_command(
+        ["s.exe", "-m", "m.gguf", "-c", "16384", "-ctk", "q8_0", "-ctv", "q8_0"], "x"
+    )
+    assert "kv-q8_0" not in names(tuning_candidates(base))
+
+
+def test_short_kv_flags_are_replaced_not_duplicated():
+    base = parse_command(["s.exe", "-m", "m.gguf", "-ctk", "q4_0", "-ctv", "q4_0"], "x")
+    kv = {c.name: c for c in tuning_candidates(base)}["kv-q8_0"]
+    assert (kv.profile.flags["-ctk"], kv.profile.flags["-ctv"]) == ("q8_0", "q8_0")
+    assert "--cache-type-k" not in kv.profile.flags

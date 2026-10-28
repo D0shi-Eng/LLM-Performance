@@ -34,11 +34,3 @@ class TrayNotifier:
             _log.warning("%s", message)
             return
         icon.notify(message, self._catalog.translate(lang, "app.title"))
-
-
-class LogNotifier:
-    def __init__(self, catalog: Catalog) -> None:
-        self._catalog = catalog
-
-    def notify(self, key: str, **params: object) -> None:
-        _log.warning("%s", self._catalog.translate("en", key, **params))

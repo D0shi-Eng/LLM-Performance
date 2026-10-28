@@ -89,5 +89,7 @@ def _assign_to_job(job: object, pid: int) -> None:
 
 def _pump_lines(popen: subprocess.Popen[str], log_sink: LogSink) -> None:
     assert popen.stdout is not None
-    for line in popen.stdout:
-        log_sink(line.rstrip("\r\n"))
+    # الأنبوب يُغلق عند انتهاء الخادم حتى لا يبقى مقبض مفتوح لكل تشغيل
+    with popen.stdout:
+        for line in popen.stdout:
+            log_sink(line.rstrip("\r\n"))

@@ -1,3 +1,8 @@
+import sqlite3
+
+import pytest
+
+from llmperf.adapters import results_store
 from llmperf.adapters.results_store import ResultsStore
 from llmperf.domain.bench import BenchCase, BenchRun, CaseResult, EnvFingerprint, IterationMetrics
 
@@ -43,3 +48,24 @@ def test_list_returns_newest_first(tmp_path):
 
 def test_get_unknown_returns_none(tmp_path):
     assert ResultsStore(tmp_path / "results.db").get(999) is None
+
+
+def test_every_connection_is_closed(tmp_path, monkeypatch):
+    # مراجعة M4: الاتصالات كانت تُترك مفتوحة حتى يجمعها المنظّف (تحذيرات ResourceWarning)
+    opened: list[sqlite3.Connection] = []
+    real_connect = sqlite3.connect
+
+    def tracking(*args, **kwargs):
+        connection = real_connect(*args, **kwargs)
+        opened.append(connection)
+        return connection
+
+    monkeypatch.setattr(results_store.sqlite3, "connect", tracking)
+    store = ResultsStore(tmp_path / "results.db")
+    run_id = store.save(make_run())
+    store.list()
+    store.get(run_id)
+    assert len(opened) == 4
+    for connection in opened:
+        with pytest.raises(sqlite3.ProgrammingError):
+            connection.execute("SELECT 1")

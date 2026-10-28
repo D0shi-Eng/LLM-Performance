@@ -54,6 +54,8 @@ def test_job_close_kills_child():
     pid = process.pid
     launcher.close()
     assert wait_until(lambda: not psutil.pid_exists(pid))
+    # جمع حالة الخروج حتى لا يبقى كائن العملية معلقًا
+    assert process.poll() is not None
 
 
 def test_port_owner_names_listening_process():

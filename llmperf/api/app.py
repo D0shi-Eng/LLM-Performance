@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -31,6 +31,7 @@ def create_app(
     port: int,
     static_dir: Path | None,
     run_background: bool = True,
+    on_shutdown: Sequence[Callable[[], Awaitable[None]]] = (),
 ) -> FastAPI:
     @contextlib.asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -48,6 +49,9 @@ def create_app(
                     await task
             # إغلاق الأداة يوقف الخادم الذي شغّلته؛ Job Object يضمن ذلك حتى عند التعطل
             await ctx.supervisor.stop()
+            # موارد يملكها جذر التركيب (عميل HTTP المشترك) تُغلق بعد توقف كل من يستخدمها
+            for close in on_shutdown:
+                await close()
 
     app = FastAPI(
         title="LLM Performance Studio",

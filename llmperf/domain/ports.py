@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Protocol
 
+from llmperf.domain.profile import ModelProfile
 from llmperf.domain.telemetry import GpuReading, HostReading, Ownership, ServerReading
 
 
@@ -43,3 +44,11 @@ class ProbeTarget(Protocol):
     def target(self, url: str, ownership: Ownership) -> None: ...
 
     def reset(self) -> None: ...
+
+
+class ProfileRepository(Protocol):
+    """مخزن ملفات الإعدادات كما تراه الخدمات؛ التنفيذ في adapters/profile_store."""
+
+    def get(self, profile_id: str, version: int | None = None) -> ModelProfile: ...
+
+    def save_new_version(self, profile: ModelProfile) -> ModelProfile: ...

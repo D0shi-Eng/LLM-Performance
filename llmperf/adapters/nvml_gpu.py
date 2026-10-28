@@ -21,16 +21,24 @@ class NvmlGpu:
         self._nvml = nvml
         self._index = index
         self._initialized = False
+        self._unavailable = False
 
     def read(self) -> GpuReading | None:
         try:
             self._ensure_initialized()
-            return self._read_device()
+            reading = self._read_device()
         except self._nvml.NVMLError as exc:
             # فقدان الكرت أو إعادة ضبط التعريف: نعيد التهيئة في القراءة التالية
-            _log.warning("NVML unavailable: %s", exc)
+            if not self._unavailable:
+                # تحذير واحد لكل انقطاع، لا تحذير كل ثانية
+                _log.warning("NVML unavailable: %s", exc)
+                self._unavailable = True
             self._initialized = False
             return None
+        if self._unavailable:
+            _log.info("NVML recovered")
+            self._unavailable = False
+        return reading
 
     def _ensure_initialized(self) -> None:
         if not self._initialized:

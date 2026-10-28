@@ -230,7 +230,13 @@
     "server_stop_failed": "تعذّر إيقاف الخادم: {{reason}}. سيُغلق تلقائيًا عند إغلاق الأداة.",
     "thermal_not_recovered": "الكرت ما زال ساخنًا؛ انتظر حتى تعود الحرارة تحت عتبة التحذير.",
     "profile_binary_missing": "ملف الخادم غير موجود في المسار المحدد.",
-    "profile_mmproj_missing": "ملف معالج الصور غير موجود في المسار المحدد."
+    "profile_mmproj_missing": "ملف معالج الصور غير موجود في المسار المحدد.",
+    "auth_invalid_token": "انتهت الجلسة. أعد فتح نافذة الأداة.",
+    "request_invalid_lines": "عدد الأسطر غير صالح (بين {{min}} و{{max}}).",
+    "request_invalid_seconds": "مدى السجل غير صالح (بين {{min}} و{{max}} ثانية).",
+    "request_invalid_source": "مصدر السجل غير معروف.",
+    "security_bad_host": "رُفض الطلب: مضيف غير متوقع.",
+    "security_bad_origin": "رُفض الطلب: مصدر غير متوقع."
   },
   "lab": {
     "title": "مختبر الأداء",

@@ -113,10 +113,6 @@ class BenchLab:
         if self._running:
             self._cancel_requested = True
 
-    async def cancel_async(self) -> None:
-        """صيغة متوافقة مع ThermalGuard الذي ينتظر دالة غير متزامنة."""
-        self.cancel()
-
     def subscribe(self) -> asyncio.Queue[BenchProgress]:
         queue: asyncio.Queue[BenchProgress] = asyncio.Queue(maxsize=100)
         self._subscribers.add(queue)

@@ -27,3 +27,4 @@ def test_lock_is_exclusive_across_processes(tmp_path):
     finally:
         holder.kill()
         holder.wait()
+        holder.stdout.close()

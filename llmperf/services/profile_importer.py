@@ -5,12 +5,13 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
-from llmperf.adapters.profile_store import ProfileError, ProfileStore
-from llmperf.domain.profile import build_argv, parse_command, with_flag
+from llmperf.domain.ports import ProfileRepository
+from llmperf.domain.profile import ProfileError, build_argv, parse_command, with_flag
 
 _SLUG_INVALID = re.compile(r"[^a-z0-9]+")
 _MAX_ID = 48
@@ -37,7 +38,7 @@ class ImportResult:
 class ProfileImporter:
     def __init__(
         self,
-        store: ProfileStore,
+        store: ProfileRepository,
         find_running: Callable[[set[int]], Sequence[RunningCommand]],
     ) -> None:
         self._store = store
@@ -74,5 +75,8 @@ class ProfileImporter:
 
 
 def _slug(text: str) -> str:
-    slug = _SLUG_INVALID.sub("-", text.lower()).strip("-")
-    return slug[:_MAX_ID].rstrip("-") or "model"
+    slug = _SLUG_INVALID.sub("-", text.lower()).strip("-")[:_MAX_ID].rstrip("-")
+    if slug:
+        return slug
+    # اسم بلا حروف لاتينية (عربي مثلًا): بصمة ثابتة من الاسم حتى لا تندمج نماذج مختلفة
+    return f"model-{hashlib.sha256(text.encode()).hexdigest()[:8]}"

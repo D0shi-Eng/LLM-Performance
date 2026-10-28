@@ -12,7 +12,6 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from llmperf.adapters.discovery import DiscoveredServer
 from llmperf.domain.advisor import (
     HIGH_PERFORMANCE_PLAN,
     Advice,
@@ -20,6 +19,7 @@ from llmperf.domain.advisor import (
     advise,
     rated_ram_mhz,
 )
+from llmperf.domain.discovery import DiscoveredServer
 from llmperf.domain.telemetry import TelemetrySample
 
 _log = logging.getLogger(__name__)
