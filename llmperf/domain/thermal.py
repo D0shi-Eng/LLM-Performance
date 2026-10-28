@@ -37,6 +37,10 @@ class ThermalPolicy:
         self._seen_reading = False
         self._sensor_lost = False
 
+    @property
+    def normal(self) -> bool:
+        return self._level is _Level.NORMAL
+
     def observe(self, temp_c: int | None) -> ThermalEvent:
         if temp_c is None:
             return self._on_missing()
@@ -46,8 +50,10 @@ class ThermalPolicy:
         self._warm = self._warm + 1 if temp_c >= self.warn_c else 0
         self._cool = self._cool + 1 if temp_c < self.warn_c else 0
 
-        if self._level is not _Level.STOP and self._hot >= self._needed:
+        if self._hot >= self._needed:
+            # يتكرر STOP كل N عيّنات ما دامت الحرارة فوق العتبة (خادم أعيد تشغيله مثلًا)
             self._level = _Level.STOP
+            self._hot = 0
             return ThermalEvent.STOP
         if self._level is _Level.NORMAL and self._warm >= self._needed:
             self._level = _Level.WARN

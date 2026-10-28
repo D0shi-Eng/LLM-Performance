@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 
 import httpx
 from fastapi import FastAPI
@@ -87,7 +88,17 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
         read_metadata=(lambda path: fake_server.FAKE_METADATA) if fake else read_gguf_metadata,
         gpu_totals=gpu_totals,
     )
-    supervisor = _build_supervisor(fake, client, probe, logs, fits, gpu, settings)
+    guard_holder: list[ThermalGuard] = []
+    supervisor = _build_supervisor(
+        fake,
+        client,
+        probe,
+        logs,
+        fits,
+        gpu,
+        settings,
+        thermal_ok=lambda: guard_holder[0].allows_start() if guard_holder else True,
+    )
     notifier = TrayNotifier(lambda: tray.icon, Catalog(), lambda: settings.load().lang)
 
     def thresholds() -> tuple[int, int]:
@@ -112,6 +123,9 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
         set_power_plan=fake_server.fake_set_power_plan if fake else set_power_plan,
     )
 
+    guard = ThermalGuard(thresholds, supervisor, notifier, cancel_jobs)
+    guard_holder.append(guard)
+
     context = ApiContext(
         hub=hub,
         settings=settings,
@@ -119,7 +133,7 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
         supervisor=supervisor,
         logs=logs,
         activity=activity,
-        thermal=ThermalGuard(thresholds, supervisor, notifier, cancel_jobs),
+        thermal=guard,
         fits=fits,
         importer=ProfileImporter(profiles, (lambda exclude: []) if fake else find_llama_servers),
         lab=lab,
@@ -140,6 +154,7 @@ def _build_supervisor(
     fits: FitService,
     gpu: GpuSource,
     settings: SettingsStore,
+    thermal_ok: Callable[[], bool],
 ) -> ServerSupervisor:
     holder: list[ServerSupervisor] = []
 
@@ -165,6 +180,7 @@ def _build_supervisor(
         fit_check=fits.check,
         sensor_ok=lambda: gpu.read() is not None,
         allow_without_sensor=lambda: settings.load().allow_without_sensor,
+        thermal_ok=thermal_ok,
     )
     holder.append(ServerSupervisor(deps))
     return holder[0]

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from llmperf.adapters.profile_store import ProfileError, ProfileStore
 from llmperf.domain.profile import build_argv, parse_command, with_flag
@@ -22,6 +22,18 @@ class RunningCommand:
     argv: list[str]
 
 
+@dataclass(frozen=True)
+class Skipped:
+    pid: int
+    reason: str
+
+
+@dataclass(frozen=True)
+class ImportResult:
+    imported: list[str]
+    skipped: list[Skipped]
+
+
 class ProfileImporter:
     def __init__(
         self,
@@ -32,15 +44,27 @@ class ProfileImporter:
         self._find_running = find_running
 
     def import_running(self, exclude_pids: set[int]) -> list[str]:
+        return self.import_running_detailed(exclude_pids).imported
+
+    def import_running_detailed(self, exclude_pids: set[int]) -> ImportResult:
+        """كل خادم يُعالج وحده؛ خادم غير قابل للاستيراد يُتخطى مع سببه ولا يوقف الباقي."""
         imported: list[str] = []
+        skipped: list[Skipped] = []
         for server in self._find_running(exclude_pids):
-            draft = parse_command(server.argv, "draft")
-            profile_id = _slug(str(draft.flags.get("--alias") or draft.model.stem))
-            profile = with_flag(replace(draft, id=profile_id), "--metrics", True)
-            if not self._is_duplicate(profile_id, build_argv(profile)):
-                self._store.save_new_version(profile)
-            imported.append(profile_id)
-        return imported
+            try:
+                imported.append(self._import_one(server.argv))
+            except (ValueError, ProfileError) as exc:
+                reason = exc.code if isinstance(exc, ProfileError) else str(exc)
+                skipped.append(Skipped(pid=getattr(server, "pid", 0), reason=reason))
+        return ImportResult(imported, skipped)
+
+    def _import_one(self, argv: list[str]) -> str:
+        draft = parse_command(argv, "draft")
+        profile_id = _slug(str(draft.flags.get("--alias") or draft.model.stem))
+        profile = with_flag(replace(draft, id=profile_id), "--metrics", True)
+        if not self._is_duplicate(profile_id, build_argv(profile)):
+            self._store.save_new_version(profile)
+        return profile_id
 
     def _is_duplicate(self, profile_id: str, argv: list[str]) -> bool:
         try:

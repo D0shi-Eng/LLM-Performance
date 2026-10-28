@@ -64,8 +64,12 @@ export const saveProfile = (profile: Profile) =>
     body: JSON.stringify(profile),
   });
 
-export const importRunning = () =>
-  apiFetch<{ ids: string[] }>("/api/profiles/import-running", { method: "POST" });
+export interface ImportResult {
+  ids: string[];
+  skipped: { pid: number; reason: string }[];
+}
+
+export const importRunning = () => apiFetch<ImportResult>("/api/profiles/import-running", { method: "POST" });
 
 export const startServer = (id: string, version?: number) =>
   apiFetch<ServerSnapshot>("/api/servers/start", {

@@ -29,3 +29,21 @@ def test_reimport_of_identical_command_adds_no_version(tmp_path):
     importer.import_running(exclude_pids=set())
     importer.import_running(exclude_pids=set())
     assert store.versions("bonsai-2-27b") == [1]
+
+
+def test_one_unusual_server_does_not_block_the_others(tmp_path):
+    # مراجعة I8: خادم بلا -m أو بخيار مكرر يُتخطى مع سببه
+    model = tmp_path / "good.gguf"
+    model.write_bytes(b"GGUF")
+    running = [
+        RunningServer(pid=1, argv=["llama-server.exe", "-hf", "org/repo"]),
+        RunningServer(pid=2, argv=["llama-server.exe", "-m", str(model), "--alias", "good"]),
+        RunningServer(
+            pid=3, argv=["llama-server.exe", "-m", str(model), "--lora", "a", "--lora", "b"]
+        ),
+    ]
+    importer = ProfileImporter(ProfileStore(tmp_path / "profiles"), lambda exclude: running)
+    result = importer.import_running_detailed(exclude_pids=set())
+    assert result.imported == ["good"]
+    assert [item.pid for item in result.skipped] == [1, 3]
+    assert all(item.reason for item in result.skipped)

@@ -69,7 +69,16 @@ class ThermalGuard:
 
     async def run(self, samples: asyncio.Queue[TelemetrySample]) -> None:
         while True:
-            await self.on_sample(await samples.get())
+            sample = await samples.get()
+            try:
+                await self.on_sample(sample)
+            except Exception:
+                # الحماية الحرارية لا تتوقف أبدًا بسبب عيّنة فشل التعامل معها
+                _log.exception("Thermal guard failed to handle a sample")
+
+    def allows_start(self) -> bool:
+        """لا تشغيل جديد حتى تعود الحرارة تحت عتبة التحذير لخمس عيّنات."""
+        return self._policy.normal
 
     def subscribe(self) -> asyncio.Queue[ThermalAlert]:
         queue: asyncio.Queue[ThermalAlert] = asyncio.Queue(maxsize=20)

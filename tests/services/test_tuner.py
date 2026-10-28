@@ -228,3 +228,40 @@ async def test_drift_blocks_recommendation():
     assert report.drift_pct is not None and report.drift_pct < -2
     assert report.recommended is None
     assert report.drift_detected is True
+
+
+async def test_bench_refusal_mid_tuning_ends_with_failed_trial_not_stuck():
+    # مراجعة I1: الكرت لم يبرد بين التجارب ← bench.gpu_hot
+    from llmperf.services.bench_lab import BenchRefused
+
+    supervisor = FakeSupervisor()
+
+    class HotLab(FakeLab):
+        async def run(self, request):
+            if supervisor.started[-1] == "ub-1024":
+                raise BenchRefused("bench.gpu_hot", temp_c=55, limit_c=50)
+            return await super().run(request)
+
+    tuner, *_ = make_tuner(supervisor=supervisor, lab=HotLab(supervisor))
+    report = await tuner.run(BASE, max_trials=3)
+    assert report.running is False
+    assert report.trials[1].status == "failed"
+    assert report.trials[1].error_code == "bench.gpu_hot"
+    assert supervisor.stops >= 2
+    assert tuner.running is False
+
+
+async def test_start_refusal_mid_tuning_releases_the_tuner():
+    supervisor = FakeSupervisor()
+    original = supervisor.start
+
+    async def refuse_second(profile):
+        if supervisor.started:
+            raise StartRefused("server.busy_external")
+        return await original(profile)
+
+    supervisor.start = refuse_second
+    tuner, *_ = make_tuner(supervisor=supervisor)
+    report = await tuner.run(BASE, max_trials=3)
+    assert report.running is False
+    assert report.trials[-1].error_code == "server.busy_external"

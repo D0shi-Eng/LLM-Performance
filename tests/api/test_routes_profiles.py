@@ -68,5 +68,5 @@ def test_import_running_server(env):
         )
     ]
     response = env.client.post("/api/profiles/import-running", headers=HEADERS)
-    assert response.json() == {"ids": ["bonsai-2-27b"]}
+    assert response.json() == {"ids": ["bonsai-2-27b"], "skipped": []}
     assert env.profiles.get("bonsai-2-27b").flags["--metrics"] is True

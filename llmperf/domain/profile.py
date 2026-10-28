@@ -25,6 +25,8 @@ _MMPROJ_FLAG = "--mmproj"
 _HOST_FLAG = "--host"
 _PORT_FLAG = "--port"
 
+_WILDCARD_HOSTS = {"0.0.0.0", "::", "[::]"}
+
 _INTEGER = re.compile(r"^-?\d+$")
 _NUMERIC = re.compile(r"^-?\d+(\.\d+)?$")
 
@@ -43,7 +45,9 @@ class ModelProfile:
 
     @property
     def base_url(self) -> str:
-        return f"http://{self.host}:{self.port}"
+        # 0.0.0.0 لا يُتصل به على ويندوز؛ الخادم المستمع على كل الواجهات يُوصل إليه محليًا
+        host = DEFAULT_HOST if self.host in _WILDCARD_HOSTS else self.host
+        return f"http://{host}:{self.port}"
 
 
 def build_argv(profile: ModelProfile) -> list[str]:
@@ -65,7 +69,7 @@ def parse_command(argv: Sequence[str], profile_id: str) -> ModelProfile:
     """يحوّل أمرًا قائمًا إلى ملف إعدادات بنفس المعنى حرفيًا."""
     if not argv:
         raise ValueError("empty command")
-    binary, tokens = Path(argv[0]), list(argv[1:])
+    binary, tokens = Path(argv[0]), _split_equals(argv[1:])
     model: Path | None = None
     mmproj: Path | None = None
     host, port = DEFAULT_HOST, DEFAULT_PORT
@@ -85,6 +89,9 @@ def parse_command(argv: Sequence[str], profile_id: str) -> ModelProfile:
             host = value
         elif key == _PORT_FLAG and value is not None:
             port = int(value)
+        elif key in flags:
+            # خيار مكرر (--lora a --lora b): لا يمكن تمثيله بأمانة فنرفض بدل حذف قيمة بصمت
+            raise ValueError(f"repeated option {key} is not supported")
         else:
             flags[key] = True if value is None else _typed(value)
 
@@ -126,3 +133,15 @@ def _is_value(token: str) -> bool:
 
 def _typed(value: str) -> FlagValue:
     return int(value) if _INTEGER.match(value) else value
+
+
+def _split_equals(tokens: Sequence[str]) -> list[str]:
+    """--port=8081 يُعامل مثل --port 8081 حتى لا يضيع المنفذ أو المسار."""
+    result: list[str] = []
+    for token in tokens:
+        if token.startswith("--") and "=" in token:
+            key, _, value = token.partition("=")
+            result.extend([key, value])
+        else:
+            result.append(token)
+    return result

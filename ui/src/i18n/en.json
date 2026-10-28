@@ -146,7 +146,8 @@
     "add_flag": "Add option",
     "remove": "Remove",
     "command": "Full command",
-    "empty": "Choose a profile from the list"
+    "empty": "Choose a profile from the list",
+    "skipped": "Skipped {{n}} server(s): {{reasons}}"
   },
   "fit": {
     "title": "Required GPU memory",
@@ -224,7 +225,12 @@
     "tune_invalid_request": "Invalid tuning request (candidates between 1 and {{max_trials}}).",
     "discovery_not_monitorable": "This server cannot be monitored (live monitoring is for llama.cpp servers only).",
     "advisor_unknown_action": "Unknown action.",
-    "advisor_apply_failed": "The action was not applied; check Windows permissions."
+    "advisor_apply_failed": "The action was not applied; check Windows permissions.",
+    "server_launch_failed": "The server could not be launched: {{reason}}",
+    "server_stop_failed": "The server could not be stopped: {{reason}}. It will be closed when the tool exits.",
+    "thermal_not_recovered": "The GPU is still hot; wait until it is back under the warning threshold.",
+    "profile_binary_missing": "The server binary does not exist at that path.",
+    "profile_mmproj_missing": "The vision projector file does not exist at that path."
   },
   "lab": {
     "title": "Performance lab",

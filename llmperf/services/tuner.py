@@ -18,7 +18,7 @@ from llmperf.domain.bench import MIN_EFFECT, BenchCase, BenchRun, Summary, verdi
 from llmperf.domain.ports import GpuSource
 from llmperf.domain.profile import ModelProfile, profile_hash
 from llmperf.domain.tuning import Candidate, tuning_candidates
-from llmperf.services.bench_lab import BenchRequest
+from llmperf.services.bench_lab import BenchRefused, BenchRequest
 from llmperf.services.fit_service import ProfileFit
 from llmperf.services.server_supervisor import StartRefused, SupervisorSnapshot, SupervisorState
 
@@ -127,12 +127,17 @@ class Tuner:
         trials: list[Trial] = []
         self._update(base, trials, len(candidates), running=True)
         _log.info("Tuning %s v%s with %d candidates", base.id, base.version, len(candidates))
-        for candidate in candidates:
-            trial = await self._try(candidate)
-            trials.append(trial)
-            self._update(base, trials, len(candidates), running=True)
-            if trial.status == "cancelled" or self._cancel_requested:
-                break
+        try:
+            for candidate in candidates:
+                trial = await self._try(candidate)
+                trials.append(trial)
+                self._update(base, trials, len(candidates), running=True)
+                # إلغاء أو رفض (الكرت ساخن، خادم آخر بدأ): متابعة التجارب لن تكون عادلة
+                if trial.status == "cancelled" or self._cancel_requested or _refused(trial):
+                    break
+        except Exception:
+            self._update(base, trials, len(candidates), running=False)
+            raise
         cancelled = any(t.status == "cancelled" for t in trials) or self._cancel_requested
         drift = None if cancelled else await self._baseline_drift(candidates[0], trials)
         drifted = drift is not None and abs(drift) >= MIN_EFFECT * 100
@@ -181,7 +186,10 @@ class Tuner:
         base = Trial(candidate.name, dict(profile.flags), fit.estimate.total_mb, "measured")
         if fit.fits is False:
             return replace(base, status="skipped_no_fit")
-        snapshot = await self._deps.supervisor.start(profile)
+        try:
+            snapshot = await self._deps.supervisor.start(profile)
+        except StartRefused as refused:
+            return replace(base, status="failed", error_code=refused.code)
         if snapshot.state is not SupervisorState.READY:
             await self._deps.supervisor.stop()
             return replace(base, status="failed", error_code=snapshot.error_code)
@@ -198,6 +206,8 @@ class Tuner:
                     repeats=TUNE_REPEATS,
                 )
             )
+        except BenchRefused as refused:
+            return replace(base, status="failed", error_code=refused.code)
         finally:
             await self._deps.supervisor.stop()
         if run.status != "completed" or not run.cases:
@@ -257,3 +267,9 @@ def _recommend(trials: list[Trial]) -> str | None:
         if gain > best_gain:
             best, best_gain = trial.name, gain
     return best
+
+
+def _refused(trial: Trial) -> bool:
+    return trial.status == "failed" and (trial.error_code or "").startswith(
+        ("bench.", "server.busy", "server.port", "thermal.")
+    )

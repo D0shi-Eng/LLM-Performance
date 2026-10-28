@@ -57,7 +57,11 @@ export function Models({ snapshot }: Props) {
 
   const onImport = () =>
     run(async () => {
-      const { ids } = await importRunning();
+      const { ids, skipped = [] } = await importRunning();
+      if (skipped.length > 0 && ids.length === 0) {
+        const reasons = skipped.map((item) => `PID ${item.pid}: ${item.reason}`).join(" · ");
+        return { tone: "error", key: "models.skipped", params: { n: skipped.length, reasons } };
+      }
       if (ids.length === 0) return { tone: "ok", key: "models.nothing_running" };
       await refresh(ids[0]);
       notifyProfilesChanged();

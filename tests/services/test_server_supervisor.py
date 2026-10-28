@@ -1,4 +1,5 @@
 import asyncio
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -253,3 +254,72 @@ async def test_lifecycle_is_logged_for_the_activity_view(world, caplog):
     await supervisor.stop()
     text = caplog.text
     assert "bonsai2-27b" in text and "ready" in text.lower() and "stopped" in text.lower()
+
+
+async def test_launch_failure_does_not_lock_the_supervisor(world):
+    # مراجعة C1: مسار ملف الخادم خاطئ ← Popen يرفع استثناء بعد STARTING
+    def broken(argv, sink):
+        raise FileNotFoundError("llama-server.exe")
+
+    world.launcher.launch = broken
+    supervisor = world.supervisor()
+    snapshot = await supervisor.start(PROFILE)
+    assert snapshot.state == SupervisorState.ERROR
+    assert snapshot.error_code == "server.launch_failed"
+    world.launcher.launch = FakeLauncher().launch
+    world.launcher = FakeLauncher()
+    assert (await world.supervisor().start(PROFILE)).state == SupervisorState.READY
+
+
+async def test_launch_failure_on_same_supervisor_allows_retry(world):
+    original = world.launcher.launch
+    calls = []
+
+    def flaky(argv, sink):
+        calls.append(1)
+        if len(calls) == 1:
+            raise OSError("assign to job failed")
+        return original(argv, sink)
+
+    world.launcher.launch = flaky
+    supervisor = world.supervisor()
+    assert (await supervisor.start(PROFILE)).state == SupervisorState.ERROR
+    assert (await supervisor.start(PROFILE)).state == SupervisorState.READY
+    await supervisor.stop()
+
+
+async def test_stop_aborts_a_model_that_is_still_loading(world):
+    # مراجعة I3: الإيقاف أثناء التحميل لا ينتظر مهلة التحميل كاملة
+    world.health_sequence = [ServerStatus.LOADING]
+    supervisor = world.supervisor()
+    start = asyncio.create_task(supervisor.start(PROFILE))
+    for _ in range(5):
+        await asyncio.sleep(0)
+    stopped = await asyncio.wait_for(supervisor.stop(), timeout=1)
+    assert stopped.state == SupervisorState.STOPPED
+    assert world.launcher.process.terminated
+    result = await asyncio.wait_for(start, timeout=1)
+    assert result.state == SupervisorState.STOPPED
+
+
+async def test_stop_that_raises_still_releases_the_supervisor(world):
+    # مراجعة I5: فشل الإنهاء لا يترك الحالة عالقة في STOPPING
+    supervisor = world.supervisor()
+    await supervisor.start(PROFILE)
+
+    def explode(timeout_s):
+        raise TimeoutError("still alive")
+
+    world.launcher.process.terminate_and_wait = explode
+    snapshot = await supervisor.stop()
+    assert snapshot.state == SupervisorState.ERROR
+    assert snapshot.error_code == "server.stop_failed"
+    world.launcher.process = FakeProcess(pid=9000)
+    assert (await supervisor.start(PROFILE)).state == SupervisorState.READY
+
+
+async def test_start_refused_while_gpu_is_still_hot(world):
+    supervisor = world.supervisor()
+    supervisor._deps = replace(supervisor._deps, thermal_ok=lambda: False)
+    error = await refused_code(supervisor)
+    assert error.code == "thermal.not_recovered"

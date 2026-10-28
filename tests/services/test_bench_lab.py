@@ -184,3 +184,15 @@ async def test_progress_events_reach_subscribers():
     phases = [queue.get_nowait().phase for _ in range(queue.qsize())]
     assert phases[0] == "preparing" and phases[-1] == "completed"
     assert "warmup" in phases and phases.count("measuring") == 2
+
+
+async def test_late_refusal_publishes_failed_phase():
+    # مراجعة I2: الرفض بعد "preparing" يجب أن يُنهي حالة الواجهة
+    world = World(temps=[70])
+    lab = world.lab()
+    queue = lab.subscribe()
+    with pytest.raises(BenchRefused):
+        await lab.run(request())
+    phases = [queue.get_nowait().phase for _ in range(queue.qsize())]
+    assert phases[0] == "preparing"
+    assert phases[-1] == "failed"

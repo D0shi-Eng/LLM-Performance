@@ -82,6 +82,7 @@ class SupervisorDeps:
     fit_check: Callable[[ModelProfile], FitResult]
     sensor_ok: Callable[[], bool]
     allow_without_sensor: Callable[[], bool]
+    thermal_ok: Callable[[], bool] = lambda: True
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep
     now: Callable[[], float] = time.monotonic
 
@@ -111,14 +112,20 @@ class ServerSupervisor:
         self._subscribers.discard(queue)
 
     async def start(self, profile: ModelProfile) -> SupervisorSnapshot:
+        # القفل يحمي البوابات والتشغيل فقط؛ انتظار الجاهزية خارجه حتى يبقى الإيقاف ممكنًا
         async with self._lock:
             self.preflight(profile)
             self._profile = profile
             _log.info("Starting %s v%s on port %s", profile.id, profile.version, profile.port)
             self._set(SupervisorState.STARTING)
-            self._process = self._deps.launcher.launch(build_argv(profile), self._deps.logs.append)
+            try:
+                process = self._deps.launcher.launch(build_argv(profile), self._deps.logs.append)
+            except OSError as exc:
+                # مسار خاطئ أو فشل ربط العملية بالـJob: الحالة تصبح خطأ ولا تبقى عالقة
+                return self._fail("server.launch_failed", reason=str(exc))
+            self._process = process
             self._set(SupervisorState.LOADING)
-            return await self._wait_until_ready(profile)
+        return await self._wait_until_ready(profile, process)
 
     async def stop(self) -> SupervisorSnapshot:
         async with self._lock:
@@ -127,7 +134,18 @@ class ServerSupervisor:
             self._set(SupervisorState.STOPPING)
             await self._cancel_watcher()
             process, self._process = self._process, None
-            await asyncio.to_thread(process.terminate_and_wait, STOP_TIMEOUT_S)
+            try:
+                await asyncio.to_thread(process.terminate_and_wait, STOP_TIMEOUT_S)
+            except Exception as exc:
+                # العملية لم تُنهَ؛ الـJob Object سيقتلها عند إغلاق الأداة، والمشرف لا يبقى عالقًا
+                _log.exception("Stopping the server failed")
+                self._deps.probe.reset()
+                self._set(
+                    SupervisorState.ERROR,
+                    error_code="server.stop_failed",
+                    error_params={"reason": str(exc)},
+                )
+                return self._snapshot
             self._deps.probe.reset()
             _log.info("Server %s stopped", self._profile.id if self._profile else "?")
             self._profile = None
@@ -146,24 +164,34 @@ class ServerSupervisor:
             raise StartRefused("server.port_in_use", port=profile.port, owner=owner)
         if not deps.sensor_ok() and not deps.allow_without_sensor():
             raise StartRefused("thermal.sensor_unavailable")
+        if not deps.thermal_ok():
+            raise StartRefused("thermal.not_recovered")
         fit = deps.fit_check(profile)
         if not fit.fits:
             raise StartRefused("vram.insufficient", need_mb=fit.need_mb, free_mb=fit.free_mb)
 
-    async def _wait_until_ready(self, profile: ModelProfile) -> SupervisorSnapshot:
-        assert self._process is not None
+    async def _wait_until_ready(
+        self, profile: ModelProfile, process: ManagedProcess
+    ) -> SupervisorSnapshot:
         deadline = self._deps.now() + profile.load_timeout_s
         while self._deps.now() < deadline:
-            if self._process.poll() is not None:
+            if self._process is not process:
+                # أوقفه المستخدم أو الحماية الحرارية أثناء التحميل
+                return self._snapshot
+            if process.poll() is not None:
                 return self._fail("server.crashed")
             if await self._deps.health(profile.base_url) is ServerStatus.READY:
+                if self._process is not process:
+                    return self._snapshot
                 self._deps.probe.target(profile.base_url, Ownership.OWNED)
                 _log.info("Server %s is ready at %s", profile.id, profile.base_url)
                 self._set(SupervisorState.READY)
                 self._watcher = asyncio.create_task(self._watch_exit())
                 return self._snapshot
             await self._deps.sleep(HEALTH_POLL_S)
-        await asyncio.to_thread(self._process.terminate_and_wait, STOP_TIMEOUT_S)
+        if self._process is not process:
+            return self._snapshot
+        await asyncio.to_thread(process.terminate_and_wait, STOP_TIMEOUT_S)
         return self._fail("server.load_timeout", seconds=profile.load_timeout_s)
 
     async def _watch_exit(self) -> None:

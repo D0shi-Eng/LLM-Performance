@@ -132,6 +132,10 @@ class BenchLab:
         self._cancel_requested = False
         try:
             return await self._run(request)
+        except BenchRefused:
+            # رفض متأخر (الكرت لم يبرد، الخادم صار مشغولًا): الواجهة يجب أن تخرج من "التحضير"
+            self._publish(BenchProgress("failed"))
+            raise
         finally:
             self._running = False
 

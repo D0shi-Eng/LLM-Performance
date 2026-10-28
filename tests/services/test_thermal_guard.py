@@ -90,3 +90,30 @@ async def test_threshold_change_takes_effect():
     for _ in range(5):
         await guard.on_sample(hot(72))
     assert supervisor.stopped == 1
+
+
+async def test_guard_keeps_running_when_stopping_fails():
+    # مراجعة I5: استثناء أثناء الإيقاف لا يُنهي مراقبة الحرارة
+    import asyncio
+
+    class BrokenSupervisor(FakeSupervisor):
+        async def stop(self):
+            raise TimeoutError("process refused to die")
+
+    guard, *_ = make_guard(BrokenSupervisor(owned=True))
+    queue: asyncio.Queue = asyncio.Queue()
+    for _ in range(6):
+        queue.put_nowait(hot(82))
+    task = asyncio.create_task(guard.run(queue))
+    for _ in range(20):
+        await asyncio.sleep(0)
+    assert not task.done()
+    task.cancel()
+
+
+async def test_start_blocked_until_temperature_recovers():
+    guard, _, _ = make_guard(FakeSupervisor(owned=False))
+    assert guard.allows_start() is True
+    for _ in range(5):
+        await guard.on_sample(hot(76))
+    assert guard.allows_start() is False

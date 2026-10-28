@@ -61,3 +61,22 @@ def test_toml_is_human_readable(tmp_path, model):
     text = (tmp_path / "profiles" / "bonsai2-27b" / "v1.toml").read_text(encoding="utf-8")
     assert "-c = 16384" in text
     assert "[flags]" in text
+
+
+def test_missing_binary_rejected(tmp_path, model):
+    # مراجعة C1: ملف الخادم الخاطئ يُرفض عند الحفظ بدل أن يفشل عند التشغيل
+    profile = parse_command([str(tmp_path / "no-server.exe"), "-m", str(model)], "x")
+    with pytest.raises(ProfileError) as exc:
+        ProfileStore(tmp_path / "profiles").save_new_version(profile)
+    assert exc.value.code == "profile.binary_missing"
+
+
+def test_missing_mmproj_rejected(tmp_path, model):
+    server = tmp_path / "llama-server.exe"
+    server.write_bytes(b"MZ")
+    profile = parse_command(
+        [str(server), "-m", str(model), "--mmproj", str(tmp_path / "x.gguf")], "x"
+    )
+    with pytest.raises(ProfileError) as exc:
+        ProfileStore(tmp_path / "profiles").save_new_version(profile)
+    assert exc.value.code == "profile.mmproj_missing"

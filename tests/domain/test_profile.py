@@ -127,3 +127,25 @@ def test_profile_is_value_object():
         "-c",
         "4096",
     ]
+
+
+def test_wildcard_host_is_reached_through_loopback():
+    # مراجعة I6: الاتصال بـ 0.0.0.0 يفشل على ويندوز
+    for host in ("0.0.0.0", "::"):
+        profile = parse_command(["s.exe", "-m", "m.gguf", "--host", host, "--port", "8090"], "x")
+        assert profile.base_url == "http://127.0.0.1:8090"
+        assert profile.host == host
+
+
+def test_equals_form_is_parsed_like_separate_value():
+    # مراجعة I7: --port=8081 كان يُخزن خيارًا بلا قيمة
+    profile = parse_command(["s.exe", "--model=m.gguf", "--port=8081", "--ctx-size=4096"], "x")
+    assert (profile.port, str(profile.model)) == (8081, "m.gguf")
+    assert profile.flags == {"--ctx-size": 4096}
+
+
+def test_repeated_flags_are_rejected_instead_of_silently_dropped():
+    import pytest
+
+    with pytest.raises(ValueError, match="--lora"):
+        parse_command(["s.exe", "-m", "m.gguf", "--lora", "a.gguf", "--lora", "b.gguf"], "x")

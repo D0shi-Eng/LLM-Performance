@@ -44,8 +44,9 @@ def register(app: FastAPI, ctx: ApiContext) -> None:
     @app.post("/api/profiles/import-running")
     async def import_running() -> Response:
         owned = ctx.supervisor.owned_pid()
-        ids = ctx.importer.import_running(exclude_pids={owned} if owned else set())
-        return JSONResponse({"ids": ids})
+        result = ctx.importer.import_running_detailed(exclude_pids={owned} if owned else set())
+        skipped = [{"pid": item.pid, "reason": item.reason} for item in result.skipped]
+        return JSONResponse({"ids": result.imported, "skipped": skipped})
 
 
 def _save(ctx: ApiContext, body: object, profile_id: str, status: int) -> Response:

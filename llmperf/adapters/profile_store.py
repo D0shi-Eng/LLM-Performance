@@ -57,6 +57,11 @@ class ProfileStore:
         folder = self._folder(profile.id)
         if not profile.model.is_file():
             raise ProfileError("profile.model_missing", path=str(profile.model))
+        # اسم مجرد (llama-server.exe) يُحل من PATH عند التشغيل؛ المسار الكامل يجب أن يوجد
+        if profile.binary.parent != Path(".") and not profile.binary.is_file():
+            raise ProfileError("profile.binary_missing", path=str(profile.binary))
+        if profile.mmproj is not None and not profile.mmproj.is_file():
+            raise ProfileError("profile.mmproj_missing", path=str(profile.mmproj))
         version = (self.versions(profile.id) or [0])[-1] + 1
         saved = replace(profile, version=version)
         folder.mkdir(parents=True, exist_ok=True)

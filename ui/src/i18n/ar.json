@@ -146,7 +146,8 @@
     "add_flag": "إضافة خيار",
     "remove": "حذف",
     "command": "الأمر الكامل",
-    "empty": "اختر ملفًا من القائمة"
+    "empty": "اختر ملفًا من القائمة",
+    "skipped": "تُخطّي {{n}} خادم: {{reasons}}"
   },
   "fit": {
     "title": "ذاكرة كرت الشاشة المطلوبة",
@@ -224,7 +225,12 @@
     "tune_invalid_request": "طلب ضبط غير صالح (المرشحون بين 1 و{{max_trials}}).",
     "discovery_not_monitorable": "هذا الخادم لا يمكن مراقبته (المراقبة الحية لخوادم llama.cpp فقط).",
     "advisor_unknown_action": "إجراء غير معروف.",
-    "advisor_apply_failed": "لم يُطبّق الإجراء؛ تحقق من صلاحيات ويندوز."
+    "advisor_apply_failed": "لم يُطبّق الإجراء؛ تحقق من صلاحيات ويندوز.",
+    "server_launch_failed": "تعذّر تشغيل الخادم: {{reason}}",
+    "server_stop_failed": "تعذّر إيقاف الخادم: {{reason}}. سيُغلق تلقائيًا عند إغلاق الأداة.",
+    "thermal_not_recovered": "الكرت ما زال ساخنًا؛ انتظر حتى تعود الحرارة تحت عتبة التحذير.",
+    "profile_binary_missing": "ملف الخادم غير موجود في المسار المحدد.",
+    "profile_mmproj_missing": "ملف معالج الصور غير موجود في المسار المحدد."
   },
   "lab": {
     "title": "مختبر الأداء",
