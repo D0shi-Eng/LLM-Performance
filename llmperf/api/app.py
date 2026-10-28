@@ -10,7 +10,14 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from llmperf.api import routes_profiles, routes_servers, routes_settings, routes_telemetry, ws
+from llmperf.api import (
+    routes_bench,
+    routes_profiles,
+    routes_servers,
+    routes_settings,
+    routes_telemetry,
+    ws,
+)
 from llmperf.api.context import ApiContext
 from llmperf.api.guard import install_guard
 
@@ -51,6 +58,7 @@ def create_app(
     routes_settings.register(app, ctx)
     routes_profiles.register(app, ctx)
     routes_servers.register(app, ctx)
+    routes_bench.register(app, ctx)
     ws.register(app, ctx, token, port)
     if static_dir is not None and static_dir.is_dir():
         app.mount("/", StaticFiles(directory=static_dir, html=True), name="ui")

@@ -132,6 +132,17 @@ class BenchLab:
         finally:
             self._running = False
 
+    async def preflight(self, request: BenchRequest) -> ServerInfo:
+        """البوابات السريعة دون قياس؛ ترفع BenchRefused بسبب واضح."""
+        if self._running:
+            raise BenchRefused("bench.busy")
+        info = await self._deps.server_info(request.target_url)
+        if not info.ready:
+            raise BenchRefused("bench.server_not_ready")
+        if info.busy > 0:
+            raise BenchRefused("bench.server_busy", busy=info.busy)
+        return info
+
     async def _run(self, request: BenchRequest) -> BenchRun:
         self._publish(BenchProgress("preparing"))
         info = await self._deps.server_info(request.target_url)

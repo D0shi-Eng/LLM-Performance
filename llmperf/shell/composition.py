@@ -7,6 +7,8 @@ import time
 import httpx
 from fastapi import FastAPI
 
+from llmperf.adapters.bench_client import CompletionClient
+from llmperf.adapters.env_probe import probe_environment
 from llmperf.adapters.gguf_reader import read_gguf_metadata
 from llmperf.adapters.host_metrics import PsutilHost
 from llmperf.adapters.llama_http import LlamaHttp
@@ -16,6 +18,7 @@ from llmperf.adapters.notifier import TrayNotifier
 from llmperf.adapters.nvml_gpu import NvmlGpu
 from llmperf.adapters.process_scan import find_llama_servers, port_owner
 from llmperf.adapters.profile_store import ProfileStore
+from llmperf.adapters.results_store import ResultsStore
 from llmperf.adapters.settings_store import SettingsStore
 from llmperf.adapters.switchable_probe import SwitchableServerProbe
 from llmperf.api.app import create_app
@@ -26,6 +29,7 @@ from llmperf.domain.ports import GpuSource
 from llmperf.domain.rate import GenerationRateTracker
 from llmperf.domain.telemetry import ServerStatus
 from llmperf.i18n.catalog import Catalog
+from llmperf.services.bench_lab import BenchLab, BenchLabDeps, ServerInfo
 from llmperf.services.fit_service import FitService, GpuTotals
 from llmperf.services.log_buffer import LogBuffer
 from llmperf.services.profile_importer import ProfileImporter
@@ -37,10 +41,6 @@ from llmperf.shell.tray_holder import TrayHolder
 
 # الخادم الحالي على هذا الجهاز؛ يُراقب ولا يُلمس
 EXTERNAL_SERVER_URL = "http://127.0.0.1:8080"
-
-
-async def _no_running_jobs() -> None:
-    """لا توجد قياسات قابلة للإلغاء قبل M3؛ مختبر الأداء سيسجّل هنا."""
 
 
 def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
@@ -82,13 +82,16 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
         current = settings.load()
         return current.warn_temp_c, current.stop_temp_c
 
+    results = ResultsStore(data / "results.db")
+    lab = _build_lab(fake, client, gpu, results)
+
     context = ApiContext(
         hub=hub,
         settings=settings,
         profiles=profiles,
         supervisor=supervisor,
         logs=logs,
-        thermal=ThermalGuard(thresholds, supervisor, notifier, _no_running_jobs),
+        thermal=ThermalGuard(thresholds, supervisor, notifier, lab.cancel_async),
         fits=fits,
         importer=ProfileImporter(profiles, (lambda exclude: []) if fake else find_llama_servers),
     )
@@ -131,3 +134,48 @@ def _build_supervisor(
     )
     holder.append(ServerSupervisor(deps))
     return holder[0]
+
+
+def _build_lab(
+    fake: bool, client: httpx.AsyncClient, gpu: GpuSource, results: ResultsStore
+) -> BenchLab:
+    if fake:
+        bench_client = fake_server.FakeBenchClient()
+        return BenchLab(
+            BenchLabDeps(
+                client_factory=lambda url: bench_client,
+                server_info=fake_server.fake_server_info,
+                gpu=gpu,
+                fingerprint=lambda build, profile_hash: probe_environment(
+                    build,
+                    profile_hash,
+                    gpu=lambda: ("fake", "0"),
+                    ram=lambda: "0",
+                    plan=lambda: "0",
+                ),
+                store=results,
+            )
+        )
+
+    async def server_info(url: str) -> ServerInfo:
+        http = LlamaHttp(url, client)
+        if await http.health() is not ServerStatus.READY:
+            return ServerInfo(ready=False, n_ctx=None, busy=0, build="")
+        slots = await http.slots() or []
+        props = await http.props() or {}
+        return ServerInfo(
+            ready=True,
+            n_ctx=slots[0].n_ctx if slots else None,
+            busy=sum(1 for slot in slots if slot.is_processing),
+            build=str(props.get("build_info") or "unknown"),
+        )
+
+    return BenchLab(
+        BenchLabDeps(
+            client_factory=lambda url: CompletionClient(url, client),
+            server_info=server_info,
+            gpu=gpu,
+            fingerprint=probe_environment,
+            store=results,
+        )
+    )

@@ -5,7 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from llmperf.adapters.profile_store import ProfileStore
+from llmperf.adapters.results_store import ResultsStore
 from llmperf.adapters.settings_store import SettingsStore
+from llmperf.services.bench_lab import BenchLab
 from llmperf.services.fit_service import FitService
 from llmperf.services.log_buffer import LogBuffer
 from llmperf.services.profile_importer import ProfileImporter
@@ -24,3 +26,6 @@ class ApiContext:
     thermal: ThermalGuard
     fits: FitService
     importer: ProfileImporter
+    lab: BenchLab
+    results: ResultsStore
+    external_url: str

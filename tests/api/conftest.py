@@ -5,14 +5,17 @@ from fastapi.testclient import TestClient
 
 from llmperf.adapters.process_scan import RunningServer
 from llmperf.adapters.profile_store import ProfileStore
+from llmperf.adapters.results_store import ResultsStore
 from llmperf.adapters.settings_store import SettingsStore
 from llmperf.api.app import create_app
 from llmperf.api.context import ApiContext
 from llmperf.domain.profile import parse_command
+from llmperf.services.bench_lab import BenchLab, BenchLabDeps, ServerInfo
 from llmperf.services.fit_service import FitService
 from llmperf.services.profile_importer import ProfileImporter
 from llmperf.services.thermal_guard import ThermalGuard
 from tests.domain.test_vram import HYBRID_META
+from tests.services.test_bench_lab import FP, FakeClient, FakeGpu
 from tests.services.test_server_supervisor import World
 from tests.services.test_telemetry_hub import make_hub
 
@@ -38,6 +41,17 @@ class Env:
         self.profiles = ProfileStore(tmp_path / "profiles")
         self.running: list[RunningServer] = []
         supervisor = self.world.supervisor()
+        self.bench_info = ServerInfo(ready=True, n_ctx=16384, busy=0, build="b10683")
+        self.results = ResultsStore(tmp_path / "results.db")
+        self.lab = BenchLab(
+            BenchLabDeps(
+                client_factory=lambda url: FakeClient(),
+                server_info=self._bench_info,
+                gpu=FakeGpu([40]),
+                fingerprint=lambda build, profile_hash: FP,
+                store=self.results,
+            )
+        )
         self.context = ApiContext(
             hub=self.hub,
             settings=self.settings,
@@ -49,9 +63,15 @@ class Env:
                 read_metadata=lambda path: HYBRID_META, gpu_totals=lambda: (16311, 300)
             ),
             importer=ProfileImporter(self.profiles, lambda exclude: list(self.running)),
+            lab=self.lab,
+            results=self.results,
+            external_url="http://127.0.0.1:8080",
         )
         self.app = create_app(self.context, TOKEN, PORT, static_dir=None, run_background=False)
         self.client = TestClient(self.app, base_url=f"http://{HOST}")
+
+    async def _bench_info(self, url):
+        return self.bench_info
 
     def seed_profile(self, profile_id="bonsai2-27b"):
         argv = ["llama-server.exe", "-m", str(self.model), "--port", "8090", "-c", "16384"]

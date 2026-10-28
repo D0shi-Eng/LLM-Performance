@@ -6,8 +6,10 @@ import itertools
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from llmperf.domain.bench import IterationMetrics
 from llmperf.domain.profile import parse_command
 from llmperf.domain.telemetry import ServerStatus
+from llmperf.services.bench_lab import ServerInfo
 
 FAKE_METADATA: dict[str, object] = {
     "general.architecture": "qwen35",
@@ -68,3 +70,26 @@ def seed_fake_profile(store_root: Path, save: Callable[..., object]) -> None:
         "--metrics",
     ]
     save(parse_command(argv, "bonsai2-27b"))
+
+
+class FakeBenchClient:
+    """أرقام قياس ثابتة قريبة من Bonsai الحقيقي (~45 توكن/ث) للاختبارات."""
+
+    def __init__(self) -> None:
+        self._calls = 0
+
+    async def token_ids(self, count: int) -> list[int]:
+        return [1] * count
+
+    async def run(self, prompt_ids: list[int], n_predict: int) -> IterationMetrics:
+        self._calls += 1
+        jitter = (self._calls % 3) * 0.2
+        return IterationMetrics(
+            ttft_ms=len(prompt_ids) / 5.0 + jitter,
+            prompt_tps=5000.0 - jitter,
+            gen_tps=45.0 + jitter,
+        )
+
+
+async def fake_server_info(url: str) -> ServerInfo:
+    return ServerInfo(ready=True, n_ctx=16384, busy=0, build="b10683-d8f26eec7")
