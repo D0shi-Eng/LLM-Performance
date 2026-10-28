@@ -12,7 +12,7 @@ beforeEach(async () => {
 });
 
 test("filter narrows lines case-insensitively", async () => {
-  render(<Logs lines={["load_tensors: CUDA0", "srv  update_slots", "CUDA error: out of memory"]} digits="latn" />);
+  render(<Logs lines={["load_tensors: CUDA0", "srv  update_slots", "CUDA error: out of memory"]} />);
   await userEvent.type(screen.getByRole("searchbox"), "cuda");
   const view = screen.getByTestId("log-view");
   expect(view).toHaveTextContent("load_tensors: CUDA0");
@@ -21,11 +21,11 @@ test("filter narrows lines case-insensitively", async () => {
 });
 
 test("log view stays ltr inside the arabic page", () => {
-  render(<Logs lines={["x"]} digits="latn" />);
+  render(<Logs lines={["x"]} />);
   expect(screen.getByTestId("log-view")).toHaveAttribute("dir", "ltr");
 });
 
 test("empty log shows a placeholder", () => {
-  render(<Logs lines={[]} digits="latn" />);
+  render(<Logs lines={[]} />);
   expect(screen.getByTestId("log-view")).toHaveTextContent(ar.logs.empty);
 });

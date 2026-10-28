@@ -8,20 +8,18 @@ import { TunePanel } from "../components/TunePanel";
 import { useFormat } from "../hooks/useFormat";
 import { type BenchProgress, type Comparison, compareRuns, listRuns, type BenchRun } from "../lib/bench";
 import { errorOf, type ServerSnapshot } from "../lib/control";
-import type { Digits } from "../lib/format";
 import type { TuneReport } from "../lib/tune";
 
 interface Props {
-  digits: Digits;
   progress: BenchProgress | null;
   snapshot: ServerSnapshot | null;
   tune: TuneReport | null;
 }
 
 /** المختبر: قياس جديد، سجل النتائج، ومقارنة قياسين بحكم صادق. */
-export function Lab({ digits, progress, snapshot, tune }: Props) {
+export function Lab({ progress, snapshot, tune }: Props) {
   const { t } = useTranslation();
-  const format = useFormat(digits);
+  const format = useFormat();
   const [runs, setRuns] = useState<BenchRun[]>([]);
   const [selected, setSelected] = useState<number[]>([]);
   const [comparison, setComparison] = useState<{ result: Comparison; a: BenchRun; b: BenchRun } | null>(null);

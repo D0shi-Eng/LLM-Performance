@@ -13,13 +13,11 @@ import { ServerControls } from "../components/ServerControls";
 import { useFormat } from "../hooks/useFormat";
 import { recentBottleneck } from "../lib/bottleneck";
 import type { ServerSnapshot } from "../lib/control";
-import type { Digits } from "../lib/format";
 import type { Sample } from "../lib/telemetry";
 
 interface Props {
   samples: Sample[];
   latest: Sample | null;
-  digits: Digits;
   snapshot?: ServerSnapshot | null;
 }
 
@@ -42,9 +40,9 @@ function generationTile(server: Sample["server"], t: (key: string) => string) {
 }
 
 /** صفحة النظرة العامة: مربعات الأرقام والرسوم الحية وبطاقة الخادم. */
-export function Overview({ samples, latest, digits, snapshot = null }: Props) {
+export function Overview({ samples, latest, snapshot = null }: Props) {
   const { t } = useTranslation();
-  const format = useFormat(digits);
+  const format = useFormat();
 
   const chartData = useMemo(
     () => ({

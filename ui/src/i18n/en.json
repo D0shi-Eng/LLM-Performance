@@ -172,9 +172,6 @@
   "settings": {
     "title": "Settings",
     "language": "Language",
-    "digits": "Digits",
-    "latn": "Latin (123)",
-    "arab": "Arabic-Indic (١٢٣)",
     "thermal": "Thermal protection",
     "warn": "Warn at (°C)",
     "stop": "Stop at (°C)",
@@ -183,7 +180,8 @@
     "sensor_warning": "Danger: thermal protection cannot work without temperature readings.",
     "save": "Save",
     "saved": "Settings saved",
-    "invalid": "Invalid values: warning must be below stop, and stop between 60 and 85."
+    "invalid": "Invalid values: warning must be below stop, and stop between 60 and 85.",
+    "instant": "Language and appearance apply instantly and stay in sync with the top bar. Digits are always Latin."
   },
   "thermal": {
     "warn": "Thermal warning: {{temp}}°C",

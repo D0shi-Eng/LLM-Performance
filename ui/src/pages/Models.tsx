@@ -15,10 +15,8 @@ import {
   saveProfile,
   type ServerSnapshot,
 } from "../lib/control";
-import type { Digits } from "../lib/format";
 
 interface Props {
-  digits: Digits;
   snapshot: ServerSnapshot | null;
 }
 
@@ -29,9 +27,9 @@ interface Notice {
 }
 
 /** صفحة النماذج: قائمة الملفات، المحرر، تقدير الذاكرة، والتشغيل. */
-export function Models({ digits, snapshot }: Props) {
+export function Models({ snapshot }: Props) {
   const { t } = useTranslation();
-  const format = useFormat(digits);
+  const format = useFormat();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [selected, setSelected] = useState<Profile | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);

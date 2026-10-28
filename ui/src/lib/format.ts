@@ -1,15 +1,8 @@
 import type { Lang } from "../i18n";
 
-export type Digits = "latn" | "arab";
-
-/** تنسيق الأرقام حسب اللغة ونظام الأرقام المختار (لاتيني افتراضيًا). */
-export function formatNumber(
-  value: number,
-  lang: Lang,
-  digits: Digits,
-  fractionDigits = 0,
-): string {
-  return new Intl.NumberFormat(`${lang}-u-nu-${digits}`, {
+/** الأرقام لاتينية دائمًا (123) في اللغتين، مع فواصل الآلاف والكسور حسب اللغة. */
+export function formatNumber(value: number, lang: Lang, fractionDigits = 0): string {
+  return new Intl.NumberFormat(`${lang}-u-nu-latn`, {
     minimumFractionDigits: fractionDigits,
     maximumFractionDigits: fractionDigits,
   }).format(value);

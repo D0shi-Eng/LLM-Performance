@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 
-import { apiFetch } from "../lib/api";
-import { applyTheme, type Theme } from "../lib/theme";
+import { useAppSettings } from "../hooks/useAppSettings";
+import type { Theme } from "../lib/theme";
 
 const THEMES: readonly Theme[] = ["light", "system", "dark"];
 
@@ -12,22 +12,10 @@ const ICONS: Record<Theme, string> = {
   dark: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
 };
 
-interface Props {
-  theme: Theme;
-  onChange: (theme: Theme) => void;
-}
-
-/** مبدّل المظهر: يُطبّق فورًا ويُحفظ في إعدادات الخلفية (تخزين النافذة يُمسح عند كل تشغيل). */
-export function ThemeSwitch({ theme, onChange }: Props) {
+/** مبدّل المظهر؛ يطبّق فورًا عبر المصدر المشترك ويُحفظ في الخلفية. */
+export function ThemeSwitch() {
   const { t } = useTranslation();
-
-  const choose = (next: Theme) => {
-    applyTheme(next);
-    onChange(next);
-    void apiFetch("/api/settings", { method: "PUT", body: JSON.stringify({ theme: next }) }).catch(
-      () => undefined,
-    );
-  };
+  const { theme, setTheme } = useAppSettings();
 
   return (
     <div className="theme-switch" role="group" aria-label={t("theme.label")}>
@@ -38,7 +26,7 @@ export function ThemeSwitch({ theme, onChange }: Props) {
           aria-pressed={item === theme}
           aria-label={t(`theme.${item}`)}
           title={t(`theme.${item}`)}
-          onClick={() => choose(item)}
+          onClick={() => setTheme(item)}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d={ICONS[item]} />

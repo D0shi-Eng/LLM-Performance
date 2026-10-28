@@ -52,7 +52,7 @@ const sample = (overrides: Partial<Sample> = {}): Sample => ({
 });
 
 const renderOverview = (latest: Sample) =>
-  render(<Overview samples={[latest]} latest={latest} digits="latn" />);
+  render(<Overview samples={[latest]} latest={latest} />);
 
 beforeEach(async () => {
   await initI18n("ar");

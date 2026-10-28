@@ -2,17 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useFormat } from "../hooks/useFormat";
-import type { Digits } from "../lib/format";
 
 interface Props {
   lines: string[];
-  digits: Digits;
 }
 
 /** السجل الحي: تمرير تلقائي يتوقف بمجرد أن يمرر المستخدم للأعلى. */
-export function Logs({ lines, digits }: Props) {
+export function Logs({ lines }: Props) {
   const { t } = useTranslation();
-  const format = useFormat(digits);
+  const format = useFormat();
   const [filter, setFilter] = useState("");
   const [follow, setFollow] = useState(true);
   const viewRef = useRef<HTMLPreElement>(null);
