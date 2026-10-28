@@ -12,6 +12,8 @@ dependencies = [
     "psutil>=7.2.2",
     "pystray>=0.19.5",
     "pywebview>=6.2.1",
+    "pywin32>=312",
+    "tomli-w>=1.2.0",
     "uvicorn[standard]>=0.54.0",
 ]
 
