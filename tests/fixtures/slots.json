@@ -1,0 +1,6 @@
+[
+  {"id": 0, "id_task": 135, "n_ctx": 65536, "speculative": false, "is_processing": false,
+   "params": {"temperature": 0.8}, "next_token": {"has_next_token": true, "n_remain": -1, "n_decoded": 0}},
+  {"id": 1, "id_task": 0, "n_ctx": 65536, "speculative": false, "is_processing": true,
+   "params": {"temperature": 0.8}, "next_token": {"has_next_token": true, "n_remain": -1, "n_decoded": 136}}
+]
