@@ -14,14 +14,26 @@ class SwitchableServerProbe:
     def __init__(self, factory: ProbeFactory, default_url: str) -> None:
         self._factory = factory
         self._default_url = default_url
+        self._owned = False
         self._current = factory(default_url, Ownership.EXTERNAL)
+
+    @property
+    def default_url(self) -> str:
+        return self._default_url
 
     async def read(self) -> ServerReading:
         return await self._current.read()
 
     def target(self, url: str, ownership: Ownership) -> None:
         # مسبار جديد يعني متتبع سرعة جديدًا؛ لا نخلط عدّادات خادمين مختلفين
+        self._owned = ownership is Ownership.OWNED
         self._current = self._factory(url, ownership)
 
     def reset(self) -> None:
         self.target(self._default_url, Ownership.EXTERNAL)
+
+    def set_default(self, url: str) -> None:
+        """يغيّر الخادم الخارجي المراقَب؛ الخادم المملوك الجاري يبقى مراقبًا حتى يتوقف."""
+        self._default_url = url
+        if not self._owned:
+            self.reset()

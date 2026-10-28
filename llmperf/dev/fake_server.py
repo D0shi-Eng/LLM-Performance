@@ -6,6 +6,7 @@ import itertools
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
+from llmperf.adapters.discovery import DiscoveredServer, ListeningPort
 from llmperf.domain.bench import IterationMetrics
 from llmperf.domain.profile import parse_command
 from llmperf.domain.telemetry import ServerStatus
@@ -93,3 +94,47 @@ class FakeBenchClient:
 
 async def fake_server_info(url: str) -> ServerInfo:
     return ServerInfo(ready=True, n_ctx=16384, busy=0, build="b10683-d8f26eec7")
+
+
+FAKE_LISTENERS = [
+    ListeningPort(8080, 11200, "llama-server.exe"),
+    ListeningPort(11434, 33120, "ollama.exe"),
+    ListeningPort(1234, 4410, "LM Studio.exe"),
+]
+
+_FAKE_FOUND = {
+    8080: DiscoveredServer(
+        "http://127.0.0.1:8080",
+        8080,
+        "llama.cpp",
+        "llama-server.exe",
+        11200,
+        ["bonsai-2-27b"],
+        [],
+        "b10683-d8f26eec7",
+    ),
+    11434: DiscoveredServer(
+        "http://127.0.0.1:11434",
+        11434,
+        "ollama",
+        "ollama.exe",
+        33120,
+        ["qwen3:8b", "llama3.2:3b"],
+        ["qwen3:8b"],
+        None,
+    ),
+    1234: DiscoveredServer(
+        "http://127.0.0.1:1234",
+        1234,
+        "lm-studio",
+        "LM Studio.exe",
+        4410,
+        ["google/gemma-3-12b"],
+        [],
+        None,
+    ),
+}
+
+
+async def fake_probe_port(port: int, process: str, pid: int) -> DiscoveredServer | None:
+    return _FAKE_FOUND.get(port)

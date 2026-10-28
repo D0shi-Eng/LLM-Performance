@@ -1,6 +1,6 @@
 """تحقق حقيقي يدوي: الضبط التلقائي على Bonsai 27B بخمسة مرشحين (~4 دقائق).
 
-    uv run pytest -m hardware tests/hardware/test_real_tune.py -s
+uv run pytest -m hardware tests/hardware/test_real_tune.py -s
 """
 
 import httpx
@@ -46,19 +46,35 @@ async def test_real_tuning_on_bonsai():
             http = LlamaHttp(url, client)
             slots = await http.slots() or []
             props = await http.props() or {}
-            return ServerInfo(True, slots[0].n_ctx if slots else None,
-                              sum(s.is_processing for s in slots), str(props.get("build_info")))
+            return ServerInfo(
+                True,
+                slots[0].n_ctx if slots else None,
+                sum(s.is_processing for s in slots),
+                str(props.get("build_info")),
+            )
 
-        supervisor = ServerSupervisor(SupervisorDeps(
-            launcher=JobProcessLauncher(), find_external=find_llama_servers, port_owner=port_owner,
-            health=lambda url: LlamaHttp(url, client).health(), probe=NullProbe(),
-            logs=LogBuffer(), fit_check=fits.check, sensor_ok=lambda: gpu.read() is not None,
-            allow_without_sensor=lambda: False,
-        ))
-        lab = BenchLab(BenchLabDeps(
-            client_factory=lambda url: CompletionClient(url, client), server_info=server_info,
-            gpu=gpu, fingerprint=probe_environment, store=MemorySink(),
-        ))
+        supervisor = ServerSupervisor(
+            SupervisorDeps(
+                launcher=JobProcessLauncher(),
+                find_external=find_llama_servers,
+                port_owner=port_owner,
+                health=lambda url: LlamaHttp(url, client).health(),
+                probe=NullProbe(),
+                logs=LogBuffer(),
+                fit_check=fits.check,
+                sensor_ok=lambda: gpu.read() is not None,
+                allow_without_sensor=lambda: False,
+            )
+        )
+        lab = BenchLab(
+            BenchLabDeps(
+                client_factory=lambda url: CompletionClient(url, client),
+                server_info=server_info,
+                gpu=gpu,
+                fingerprint=probe_environment,
+                store=MemorySink(),
+            )
+        )
         tuner = Tuner(TunerDeps(supervisor, lab, fits.evaluate, gpu, NoSave()))
         report = await tuner.run(base, max_trials=5)
 
@@ -67,7 +83,9 @@ async def test_real_tuning_on_bonsai():
         gen = f"{trial.gen_tps.median:.1f}" if trial.gen_tps else "-"
         prompt = f"{trial.prompt_tps.median:.0f}" if trial.prompt_tps else "-"
         ttft = f"{trial.ttft_ms.median:.0f}" if trial.ttft_ms else "-"
-        print(f"{trial.name:10} {trial.status:15} est={trial.estimate_mb} vram={trial.vram_mb} "
-              f"gen={gen} prompt={prompt} ttft={ttft}ms err={trial.error_code}")
+        print(
+            f"{trial.name:10} {trial.status:15} est={trial.estimate_mb} vram={trial.vram_mb} "
+            f"gen={gen} prompt={prompt} ttft={ttft}ms err={trial.error_code}"
+        )
     print(f"recommended={report.recommended}")
     assert report.trials[0].status == "measured"

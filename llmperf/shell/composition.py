@@ -8,6 +8,7 @@ import httpx
 from fastapi import FastAPI
 
 from llmperf.adapters.bench_client import CompletionClient
+from llmperf.adapters.discovery import listening_ports, probe_port
 from llmperf.adapters.env_probe import probe_environment
 from llmperf.adapters.gguf_reader import read_gguf_metadata
 from llmperf.adapters.host_metrics import PsutilHost
@@ -30,6 +31,7 @@ from llmperf.domain.rate import GenerationRateTracker
 from llmperf.domain.telemetry import ServerStatus
 from llmperf.i18n.catalog import Catalog
 from llmperf.services.bench_lab import BenchLab, BenchLabDeps, ServerInfo
+from llmperf.services.discovery_service import DiscoveryService
 from llmperf.services.fit_service import FitService, GpuTotals
 from llmperf.services.log_buffer import LogBuffer
 from llmperf.services.profile_importer import ProfileImporter
@@ -103,7 +105,8 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
         importer=ProfileImporter(profiles, (lambda exclude: []) if fake else find_llama_servers),
         lab=lab,
         results=results,
-        external_url=EXTERNAL_SERVER_URL,
+        probe=probe,
+        discovery=_build_discovery(fake, client, port),
         tuner=tuner,
     )
     return create_app(context, token, port, static_dir=ui_dist_dir())
@@ -189,4 +192,18 @@ def _build_lab(
             fingerprint=probe_environment,
             store=results,
         )
+    )
+
+
+def _build_discovery(fake: bool, client: httpx.AsyncClient, own_port: int) -> DiscoveryService:
+    if fake:
+        return DiscoveryService(
+            scan_ports=lambda exclude: fake_server.FAKE_LISTENERS,
+            probe=fake_server.fake_probe_port,
+        )
+    # منفذ الأداة نفسها لا يُفحص
+    return DiscoveryService(
+        scan_ports=listening_ports,
+        probe=lambda port, process, pid: probe_port(client, port, process, pid),
+        exclude_ports={own_port},
     )

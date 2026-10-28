@@ -99,7 +99,7 @@ def _build_request(ctx: ApiContext, body: object) -> BenchRequest:
     if body.get("target") != "external":
         raise ValueError("target must be owned or external")
     return BenchRequest(
-        target_url=ctx.external_url,
+        target_url=ctx.probe.default_url,
         label=label or "external",
         profile_id=None,
         profile_version=None,

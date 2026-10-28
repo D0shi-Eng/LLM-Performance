@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from llmperf.api import (
     routes_bench,
+    routes_discovery,
     routes_profiles,
     routes_servers,
     routes_settings,
@@ -61,6 +62,7 @@ def create_app(
     routes_servers.register(app, ctx)
     routes_bench.register(app, ctx)
     routes_tune.register(app, ctx)
+    routes_discovery.register(app, ctx)
     ws.register(app, ctx, token, port)
     if static_dir is not None and static_dir.is_dir():
         app.mount("/", StaticFiles(directory=static_dir, html=True), name="ui")

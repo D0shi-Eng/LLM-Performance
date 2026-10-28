@@ -35,3 +35,19 @@ async def test_reset_returns_to_external():
     probe.target("http://127.0.0.1:8090", Ownership.OWNED)
     probe.reset()
     assert (await probe.read()).ownership == Ownership.EXTERNAL
+
+
+async def test_set_default_switches_external_target():
+    probe = make_probe()
+    probe.set_default("http://127.0.0.1:9090")
+    assert probe.default_url == "http://127.0.0.1:9090"
+    assert (await probe.read()).base_url == "http://127.0.0.1:9090"
+
+
+async def test_set_default_does_not_interrupt_owned_server():
+    probe = make_probe()
+    probe.target("http://127.0.0.1:8090", Ownership.OWNED)
+    probe.set_default("http://127.0.0.1:9090")
+    assert (await probe.read()).base_url == "http://127.0.0.1:8090"
+    probe.reset()
+    assert (await probe.read()).base_url == "http://127.0.0.1:9090"
