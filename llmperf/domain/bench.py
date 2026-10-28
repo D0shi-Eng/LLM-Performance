@@ -51,6 +51,46 @@ class EnvFingerprint:
     power_plan: str
 
 
+@dataclass(frozen=True)
+class CaseResult:
+    case: BenchCase
+    iterations: list[IterationMetrics]
+    ttft_ms: Summary
+    prompt_tps: Summary
+    gen_tps: Summary
+
+    @classmethod
+    def from_iterations(cls, case: BenchCase, iterations: list[IterationMetrics]) -> CaseResult:
+        return cls(
+            case=case,
+            iterations=iterations,
+            ttft_ms=summarize([i.ttft_ms for i in iterations]),
+            prompt_tps=summarize([i.prompt_tps for i in iterations]),
+            gen_tps=summarize([i.gen_tps for i in iterations]),
+        )
+
+
+RunStatus = Literal["completed", "cancelled", "failed"]
+
+
+@dataclass(frozen=True)
+class BenchRun:
+    id: int | None
+    created_at: float
+    label: str
+    target_url: str
+    profile_id: str | None
+    profile_version: int | None
+    fingerprint: EnvFingerprint
+    cases: list[CaseResult]
+    skipped: list[BenchCase]
+    temp_start_c: int | None
+    temp_end_c: int | None
+    throttle_seen: list[str]
+    status: RunStatus
+    error_code: str | None = None
+
+
 def summarize(values: Sequence[float]) -> Summary:
     if not values:
         raise ValueError("no values to summarize")
