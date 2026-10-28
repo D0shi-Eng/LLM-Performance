@@ -8,7 +8,7 @@ def test_fake_sources_deterministic():
     first, second = gpu.read(), gpu.read()
     assert first == second
     assert ThrottleReason.SW_POWER_CAP in first.throttle
-    assert 60 <= first.temp_c <= 66
+    assert 40 <= first.temp_c <= 46
     clock[0] = 3.0
     assert ThrottleReason.SW_POWER_CAP not in gpu.read().throttle
 

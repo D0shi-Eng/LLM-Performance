@@ -79,7 +79,8 @@
     "models": "Models",
     "logs": "Logs",
     "settings": "Settings",
-    "label": "Main navigation"
+    "label": "Main navigation",
+    "lab": "Lab"
   },
   "gpu": {
     "title": "GPU details",
@@ -201,6 +202,66 @@
     "profile_model_missing": "The model file does not exist at that path.",
     "profile_invalid": "Invalid profile values.",
     "settings_invalid": "Invalid settings values.",
-    "network": "Could not reach the backend."
+    "network": "Could not reach the backend.",
+    "bench_busy": "A benchmark is already running.",
+    "bench_server_not_ready": "The server is not ready.",
+    "bench_server_busy": "The server is processing {{busy}} request(s); a fair benchmark needs an idle server.",
+    "bench_gpu_hot": "The GPU is still hot ({{temp_c}}°C) after two minutes; the limit is {{limit_c}}°C.",
+    "bench_no_managed_server": "No managed server is running. Start a profile from the Models page or choose the external server.",
+    "bench_invalid_request": "Invalid benchmark request (repeats between 1 and {{max_repeats}}).",
+    "bench_run_not_found": "Benchmark not found.",
+    "bench_server_unreachable": "The server could not be reached during the benchmark.",
+    "bench_no_timings": "The server returned no timing data.",
+    "bench_server_error": "The server returned an error ({{status}}).",
+    "bench_tokenize_failed": "Could not prepare the prompt via /tokenize."
+  },
+  "lab": {
+    "title": "Performance lab",
+    "run_title": "New benchmark",
+    "target": "Target",
+    "target_owned": "Managed server",
+    "target_external": "External server (8080)",
+    "label": "Label",
+    "repeats": "Repeats",
+    "run": "Start benchmark",
+    "cancel": "Cancel",
+    "rules": "Requires: server ready and idle, GPU below 50°C. One uncounted warm-up round, then the repeats. temperature=0 and a fixed seed.",
+    "phase": {
+      "preparing": "Preparing…",
+      "cooling": "Waiting for the GPU to cool ({{temp}}°C)…",
+      "warmup": "Warming up (not counted)…",
+      "measuring": "Case {{case}}/{{cases}} — iteration {{i}}/{{n}}",
+      "completed": "Benchmark completed",
+      "cancelled": "Benchmark cancelled",
+      "failed": "Benchmark failed"
+    },
+    "results": "Results",
+    "empty": "No benchmarks yet.",
+    "when": "Time",
+    "case": "Case",
+    "case_value": "{{prompt}} prompt → {{gen}} generated",
+    "gen": "Generation (tok/s)",
+    "prompt": "Prompt (tok/s)",
+    "ttft": "Prompt processing (ms)",
+    "temps": "Temperature",
+    "limiters": "Clock limiting",
+    "status": {
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "failed": "Failed"
+    },
+    "compare": "Compare selected",
+    "select_two": "Select two runs to compare",
+    "compare_title": "Comparison: {{a}} → {{b}}",
+    "invalid": "Invalid comparison: the environment changed in {{fields}}. Re-run under the same conditions.",
+    "incomplete": "Invalid comparison: a run is incomplete or no cases are shared.",
+    "verdict": {
+      "improved": "Improved",
+      "regressed": "Regressed",
+      "no_difference": "No meaningful difference"
+    },
+    "range": "median {{median}} (p10–p90: {{p10}}–{{p90}})",
+    "skipped": "Cases skipped because they exceed the context: {{cases}}",
+    "ttft_note": "Server-side prompt processing time, not network latency."
   }
 }

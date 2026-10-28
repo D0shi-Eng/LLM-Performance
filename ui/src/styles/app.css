@@ -871,3 +871,95 @@ button:disabled {
     inline-size: 100%;
   }
 }
+
+/* ───── المختبر ───── */
+.table-scroll {
+  overflow: auto;
+}
+
+.data-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.data-table th {
+  text-align: start;
+  font-weight: 400;
+  color: var(--text-muted);
+  padding: 6px 8px;
+  border-block-end: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: 6px 8px;
+  vertical-align: top;
+}
+
+.data-table tr.run-start td {
+  border-block-start: 1px solid var(--border);
+}
+
+.data-table .num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.data-table .strong {
+  font-weight: 600;
+}
+
+.data-table .pill {
+  margin-inline-start: 6px;
+}
+
+.pill-bench-completed {
+  background: color-mix(in srgb, var(--ok) 15%, transparent);
+  color: var(--ok);
+}
+
+.pill-bench-cancelled {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.pill-bench-failed {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.compare-metric {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.compare-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 6px;
+}
+
+.verdict-improved {
+  background: color-mix(in srgb, var(--ok) 15%, transparent);
+  color: var(--ok);
+}
+
+.verdict-regressed {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+.verdict-no_difference {
+  background: var(--surface-2);
+  color: var(--text-muted);
+}

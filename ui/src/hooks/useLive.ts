@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { apiFetch } from "../lib/api";
+import type { BenchProgress } from "../lib/bench";
 import type { ServerSnapshot, ThermalAlert } from "../lib/control";
 import { connectTelemetry, type ConnectionStatus, type Sample } from "../lib/telemetry";
 import { getToken } from "../lib/token";
@@ -15,6 +16,7 @@ export interface LiveState {
   server: ServerSnapshot | null;
   logs: string[];
   alert: ThermalAlert | null;
+  bench: BenchProgress | null;
 }
 
 const capped = <T,>(items: T[], item: T, size: number) => [...items, item].slice(-size);
@@ -26,6 +28,7 @@ export function useLive(): LiveState {
   const [server, setServer] = useState<ServerSnapshot | null>(null);
   const [logs, setLogs] = useState<string[]>([]);
   const [alert, setAlert] = useState<ThermalAlert | null>(null);
+  const [bench, setBench] = useState<BenchProgress | null>(null);
 
   useEffect(() => {
     let dispose: (() => void) | undefined;
@@ -34,6 +37,7 @@ export function useLive(): LiveState {
     const onEvent = (type: string, data: unknown) => {
       if (type === "server.state") setServer(data as ServerSnapshot);
       else if (type === "server.log") setLogs((current) => capped(current, String(data), LOG_CAPACITY));
+      else if (type === "bench.progress") setBench(data as BenchProgress);
       else if (type === "thermal.alert") {
         const next = data as ThermalAlert;
         // عودة الحرارة للطبيعي تُخفي التنبيه
@@ -67,5 +71,5 @@ export function useLive(): LiveState {
     };
   }, []);
 
-  return { samples, latest: samples.at(-1) ?? null, status, server, logs, alert };
+  return { samples, latest: samples.at(-1) ?? null, status, server, logs, alert, bench };
 }

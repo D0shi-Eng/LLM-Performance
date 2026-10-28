@@ -19,7 +19,7 @@ Clock = Callable[[], float]
 
 
 class FakeGpuSource:
-    """حرارة بين 60 و66°C، واختناق بحد الطاقة في الثواني الزوجية."""
+    """حرارة بين 40 و46°C (تحت عتبة المختبر 50°C)، واختناق بحد الطاقة في الثواني الزوجية."""
 
     def __init__(self, now: Clock = time.time) -> None:
         self._now = now
@@ -32,7 +32,7 @@ class FakeGpuSource:
             util_pct=96 if throttled else 88,
             vram_used_mb=7400,
             vram_total_mb=16311,
-            temp_c=60 + second % 7,
+            temp_c=40 + second % 7,
             power_w=178.0 if throttled else 151.5,
             power_limit_w=180.0,
             clock_gr_mhz=2790,

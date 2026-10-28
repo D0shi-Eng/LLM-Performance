@@ -10,6 +10,7 @@ import { useLive } from "./hooks/useLive";
 import type { Digits } from "./lib/format";
 import { applyLanguage } from "./lib/language";
 import { loadSettings } from "./lib/settings";
+import { Lab } from "./pages/Lab";
 import { Logs } from "./pages/Logs";
 import { Models } from "./pages/Models";
 import { Overview } from "./pages/Overview";
@@ -52,6 +53,7 @@ export function App() {
             <Overview samples={live.samples} latest={live.latest} digits={digits} snapshot={live.server} />
           ) : null}
           {page === "models" ? <Models digits={digits} snapshot={live.server} /> : null}
+          {page === "lab" ? <Lab digits={digits} progress={live.bench} snapshot={live.server} /> : null}
           {page === "logs" ? <Logs lines={live.logs} digits={digits} /> : null}
           {page === "settings" ? <Settings onDigits={setDigits} /> : null}
         </main>

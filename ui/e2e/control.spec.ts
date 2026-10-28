@@ -60,3 +60,22 @@ test("visual snapshots of models page", async ({ page }) => {
   await expect(page.locator(".fit-card")).toBeVisible();
   await expect(page).toHaveScreenshot("models-rtl.png", { fullPage: true });
 });
+
+test("lab runs two benchmarks and compares them", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "المختبر" }).click();
+  const panel = page.locator(".page-lab .card").first();
+  await panel.getByLabel("الهدف").selectOption("external");
+  await panel.getByLabel("التكرارات").fill("2");
+  for (const label of ["base-a", "base-b"]) {
+    await panel.getByLabel("وصف القياس").fill(label);
+    await panel.getByRole("button", { name: "ابدأ القياس" }).click();
+    await expect(panel.getByRole("status")).toContainText("اكتمل القياس", { timeout: 15_000 });
+    await expect(page.getByRole("checkbox", { name: label })).toBeVisible();
+  }
+  await page.getByRole("checkbox", { name: "base-a" }).check();
+  await page.getByRole("checkbox", { name: "base-b" }).check();
+  await page.getByRole("button", { name: "قارن المحددين" }).click();
+  await expect(page.locator("#compare-title")).toContainText("base-a");
+  await expect(page.locator(".compare-metric")).toHaveCount(6);
+});

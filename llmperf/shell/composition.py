@@ -94,6 +94,9 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
         thermal=ThermalGuard(thresholds, supervisor, notifier, lab.cancel_async),
         fits=fits,
         importer=ProfileImporter(profiles, (lambda exclude: []) if fake else find_llama_servers),
+        lab=lab,
+        results=results,
+        external_url=EXTERNAL_SERVER_URL,
     )
     return create_app(context, token, port, static_dir=ui_dist_dir())
 
