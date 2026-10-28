@@ -21,3 +21,26 @@ def test_settings_roundtrip(tmp_path):
     store = SettingsStore(tmp_path / "nested" / "settings.json")
     store.save(Settings(lang="en", digits="arab"))
     assert store.load() == Settings(lang="en", digits="arab")
+
+
+def test_thermal_defaults(tmp_path):
+    settings = SettingsStore(tmp_path / "s.json").load()
+    assert (settings.warn_temp_c, settings.stop_temp_c, settings.allow_without_sensor) == (
+        75,
+        80,
+        False,
+    )
+
+
+def test_stop_threshold_above_85_rejected():
+    import pytest
+
+    with pytest.raises(ValueError):
+        Settings.from_mapping({"stop_temp_c": 90})
+
+
+def test_warn_must_be_below_stop():
+    import pytest
+
+    with pytest.raises(ValueError):
+        Settings.from_mapping({"warn_temp_c": 80, "stop_temp_c": 80})

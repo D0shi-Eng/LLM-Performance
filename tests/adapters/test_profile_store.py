@@ -59,5 +59,5 @@ def test_toml_is_human_readable(tmp_path, model):
     store = ProfileStore(tmp_path / "profiles")
     store.save_new_version(make_profile(model))
     text = (tmp_path / "profiles" / "bonsai2-27b" / "v1.toml").read_text(encoding="utf-8")
-    assert '"-c" = 16384' in text
+    assert "-c = 16384" in text
     assert "[flags]" in text

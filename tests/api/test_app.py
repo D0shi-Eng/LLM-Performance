@@ -83,10 +83,8 @@ def test_put_settings_persists(env):
         "/api/settings", headers=HEADERS, json={"lang": "en", "digits": "latn"}
     )
     assert response.status_code == 200
-    assert env.client.get("/api/settings", headers=HEADERS).json() == {
-        "lang": "en",
-        "digits": "latn",
-    }
+    saved = env.client.get("/api/settings", headers=HEADERS).json()
+    assert (saved["lang"], saved["digits"], saved["stop_temp_c"]) == ("en", "latn", 80)
 
 
 def test_put_settings_rejects_invalid(env):
