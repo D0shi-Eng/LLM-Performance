@@ -1,0 +1,9 @@
+# Windows notification texts emitted by the backend
+[app]
+title = "LLM Performance Studio"
+
+[thermal]
+warn = "Warning: GPU temperature reached {temp_c}°C."
+stop = "GPU at {temp_c}°C: the tool-managed server was stopped and any running benchmark cancelled."
+sensor_lost = "GPU temperature cannot be read. Starting a new server is blocked until it returns."
+recovered = "GPU temperature is back to normal ({temp_c}°C)."
