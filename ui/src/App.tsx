@@ -4,17 +4,23 @@ import { useTranslation } from "react-i18next";
 import { ConnectionBadge } from "./components/ConnectionBadge";
 import { ExportCsvButton } from "./components/ExportCsvButton";
 import { LangSwitch } from "./components/LangSwitch";
-import { useTelemetry } from "./hooks/useTelemetry";
+import { NavRail, type Page } from "./components/NavRail";
+import { ThermalAlertBar } from "./components/ThermalAlertBar";
+import { useLive } from "./hooks/useLive";
 import type { Digits } from "./lib/format";
 import { applyLanguage } from "./lib/language";
 import { loadSettings } from "./lib/settings";
+import { Logs } from "./pages/Logs";
+import { Models } from "./pages/Models";
 import { Overview } from "./pages/Overview";
+import { Settings } from "./pages/Settings";
 
-/** الإطار العام: شريط علوي ثابت وصفحة النظرة العامة. */
+/** الإطار العام: شريط علوي، تنقل جانبي، وصفحة تملأ باقي الشاشة. */
 export function App() {
   const { t } = useTranslation();
   const [digits, setDigits] = useState<Digits>("latn");
-  const { samples, latest, status } = useTelemetry();
+  const [page, setPage] = useState<Page>("overview");
+  const live = useLive();
 
   useEffect(() => {
     loadSettings()
@@ -33,14 +39,23 @@ export function App() {
           <p>{t("app.subtitle")}</p>
         </div>
         <div className="topbar-actions">
-          <ConnectionBadge status={status} />
+          <ConnectionBadge status={live.status} />
           <ExportCsvButton />
           <LangSwitch digits={digits} />
         </div>
       </header>
-      <main className="content">
-        <Overview samples={samples} latest={latest} digits={digits} />
-      </main>
+      <ThermalAlertBar alert={live.alert} />
+      <div className="workspace">
+        <NavRail page={page} onChange={setPage} />
+        <main className="content">
+          {page === "overview" ? (
+            <Overview samples={live.samples} latest={live.latest} digits={digits} snapshot={live.server} />
+          ) : null}
+          {page === "models" ? <Models digits={digits} snapshot={live.server} /> : null}
+          {page === "logs" ? <Logs lines={live.logs} digits={digits} /> : null}
+          {page === "settings" ? <Settings onDigits={setDigits} /> : null}
+        </main>
+      </div>
     </div>
   );
 }

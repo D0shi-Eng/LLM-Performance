@@ -1,7 +1,9 @@
-import { chartHeight } from "./chartSize";
+import { MIN_PLOT_HEIGHT, plotHeight } from "./chartSize";
 
-test("chart height follows the viewport within bounds", () => {
-  expect(chartHeight(600)).toBe(220);
-  expect(chartHeight(1080)).toBe(367);
-  expect(chartHeight(2160)).toBe(520);
+test("plot fills its card minus the legend", () => {
+  expect(plotHeight(434)).toBe(400);
+});
+
+test("plot never collapses below a readable height", () => {
+  expect(plotHeight(50)).toBe(MIN_PLOT_HEIGHT);
 });

@@ -7,6 +7,8 @@ import { Unavailable } from "./Unavailable";
 interface Props {
   server: Server;
   format: (value: number, fractionDigits?: number) => string;
+  /** أدوات التحكم تُعرض أسفل رأس البطاقة */
+  children?: ReactNode;
 }
 
 /** نص تقني (مسار، نسخة، اسم نموذج) معزول بالاتجاه LTR داخل الجمل العربية. */
@@ -30,7 +32,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** بطاقة الخادم: الحالة والملكية والهوية التقنية. */
-export function ServerCard({ server, format }: Props) {
+export function ServerCard({ server, format, children }: Props) {
   const { t } = useTranslation();
   const number = (value: number | null) => (value === null ? <Unavailable /> : format(value));
 
@@ -43,6 +45,7 @@ export function ServerCard({ server, format }: Props) {
           <span className="pill pill-muted">{t(`server.ownership.${server.ownership}`)}</span>
         </div>
       </header>
+      {children}
       <dl className="server-grid">
         <Row label={t("server.address")}>
           <Technical value={server.base_url} />

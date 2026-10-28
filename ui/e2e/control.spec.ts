@@ -1,0 +1,62 @@
+import { expect, type Page, test } from "@playwright/test";
+
+const TOKEN = "e2e-token";
+
+async function openApp(page: Page) {
+  await page.addInitScript((token) => {
+    (window as unknown as { pywebview: unknown }).pywebview = {
+      api: { get_token: async () => token },
+    };
+  }, TOKEN);
+  await page.goto("/");
+}
+
+test.beforeEach(async ({ request }) => {
+  const headers = { "X-LLMPerf-Token": TOKEN };
+  await request.post("/api/servers/stop", { headers });
+  await request.put("/api/settings", { headers, data: { lang: "ar", digits: "latn" } });
+});
+
+test("overview fills the screen without empty space below", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await openApp(page);
+  await expect(page.locator(".bottom-grid .card")).toHaveCount(3);
+  const content = await page.locator(".content").boundingBox();
+  const bottom = await page.locator(".bottom-grid").boundingBox();
+  const gap = content!.y + content!.height - (bottom!.y + bottom!.height);
+  expect(gap).toBeLessThan(40);
+});
+
+test("start and stop a profile from the models page", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "النماذج" }).click();
+  await expect(page.locator(".profile-item")).toContainText("bonsai2-27b");
+  await expect(page.locator(".command-preview")).toContainText("--cache-type-k q4_0");
+  await page.locator(".model-main").getByRole("button", { name: "تشغيل" }).click();
+  await expect(page.locator(".model-main .pill-ready")).toBeVisible({ timeout: 10_000 });
+  await page.locator(".model-main").getByRole("button", { name: "إيقاف" }).click();
+  await expect(page.locator(".model-main .pill-stopped")).toBeVisible({ timeout: 10_000 });
+});
+
+test("logs page shows the fake server output", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "النماذج" }).click();
+  await page.locator(".model-main").getByRole("button", { name: "تشغيل" }).click();
+  await expect(page.locator(".model-main .pill-ready")).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: "السجلات" }).click();
+  await expect(page.getByTestId("log-view")).toContainText("[fake] model loaded");
+});
+
+test("settings rejects stop above 85 before saving", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "الإعدادات" }).click();
+  await page.getByLabel("إيقاف عند (°C)").fill("90");
+  await expect(page.getByRole("button", { name: "حفظ" })).toBeDisabled();
+});
+
+test("visual snapshots of models page", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "النماذج" }).click();
+  await expect(page.locator(".fit-card")).toBeVisible();
+  await expect(page).toHaveScreenshot("models-rtl.png", { fullPage: true });
+});

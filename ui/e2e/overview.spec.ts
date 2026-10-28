@@ -80,7 +80,9 @@ test("wide screens use the full width and taller charts", async ({ page }) => {
   await openApp(page);
   await expect(page.locator('[data-testid^="kpi-"]')).toHaveCount(6);
   const content = await page.locator(".content").boundingBox();
+  const nav = await page.locator(".nav-rail").boundingBox();
   const chart = await page.locator(".chart-canvas canvas").first().boundingBox();
-  expect(content!.width).toBeGreaterThan(1800);
+  // المحتوى يأخذ كل العرض عدا شريط التنقل الجانبي
+  expect(content!.width + nav!.width).toBeGreaterThan(1900);
   expect(chart!.height).toBeGreaterThan(320);
 });

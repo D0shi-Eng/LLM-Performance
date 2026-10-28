@@ -1,0 +1,42 @@
+import { useTranslation } from "react-i18next";
+
+export type Page = "overview" | "models" | "logs" | "settings";
+
+const PAGES: readonly Page[] = ["overview", "models", "logs", "settings"];
+
+/** أيقونات بسيطة مرسومة: شبكة، طبقات، أسطر، ترس */
+const ICONS: Record<Page, string> = {
+  overview: "M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z",
+  models: "M12 2 2 7l10 5 10-5-10-5zm-10 10 10 5 10-5M2 17l10 5 10-5",
+  logs: "M4 5h16M4 10h16M4 15h10M4 20h7",
+  settings:
+    "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2-1.2L14.5 3h-4l-.4 2.6a7.6 7.6 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2 1.2l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z",
+};
+
+interface Props {
+  page: Page;
+  onChange: (page: Page) => void;
+}
+
+/** شريط التنقل الجانبي؛ يقع في جهة البداية فينتقل لليمين في العربية تلقائيًا. */
+export function NavRail({ page, onChange }: Props) {
+  const { t } = useTranslation();
+  return (
+    <nav className="nav-rail" aria-label={t("nav.label")}>
+      {PAGES.map((item) => (
+        <button
+          key={item}
+          type="button"
+          className="nav-item"
+          aria-current={item === page ? "page" : undefined}
+          onClick={() => onChange(item)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="nav-icon">
+            <path d={ICONS[item]} />
+          </svg>
+          <span>{t(`nav.${item}`)}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}

@@ -61,6 +61,8 @@ interface ConnectOptions {
   url: string;
   token: string;
   onSample: (sample: Sample) => void;
+  /** باقي الأحداث الحية: server.state و server.log و thermal.alert */
+  onEvent?: (type: string, data: unknown) => void;
   onStatus: (status: ConnectionStatus) => void;
   WebSocketImpl?: typeof WebSocket;
 }
@@ -76,6 +78,7 @@ export function connectTelemetry({
   url,
   token,
   onSample,
+  onEvent,
   onStatus,
   WebSocketImpl = WebSocket,
 }: ConnectOptions): () => void {
@@ -95,6 +98,8 @@ export function connectTelemetry({
         onStatus("open");
       } else if (message.type === "telemetry.sample") {
         onSample(message.data as Sample);
+      } else if (typeof message.type === "string") {
+        onEvent?.(message.type, message.data);
       }
     };
     socket.onclose = (event) => {

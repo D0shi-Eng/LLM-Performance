@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 
-import { useTelemetry } from "../hooks/useTelemetry";
+import { useLive } from "../hooks/useLive";
 import { connectTelemetry, type Sample } from "./telemetry";
 
 class FakeWebSocket {
@@ -101,7 +101,7 @@ test("keeps only last 300 samples", async () => {
   window.pywebview = { api: { get_token: async () => "secret" } };
   vi.stubGlobal("fetch", vi.fn(async () => new Response("[]")));
   vi.stubGlobal("WebSocket", FakeWebSocket);
-  const { result } = renderHook(() => useTelemetry());
+  const { result } = renderHook(() => useLive());
   await waitFor(() => expect(FakeWebSocket.instances.length).toBe(1));
   act(() => {
     latest().open();
@@ -112,4 +112,24 @@ test("keeps only last 300 samples", async () => {
   expect(result.current.samples[0].t).toBe(5);
   expect(result.current.latest?.t).toBe(304);
   expect(result.current.status).toBe("open");
+});
+
+test("routes server state, logs and thermal alerts", async () => {
+  vi.useRealTimers();
+  window.pywebview = { api: { get_token: async () => "secret" } };
+  vi.stubGlobal("fetch", vi.fn(async () => new Response("[]")));
+  vi.stubGlobal("WebSocket", FakeWebSocket);
+  const { result } = renderHook(() => useLive());
+  await waitFor(() => expect(FakeWebSocket.instances.length).toBe(1));
+  act(() => {
+    latest().open();
+    latest().message({ type: "server.state", data: { state: "loading" } });
+    latest().message({ type: "server.log", data: "load_tensors: done" });
+    latest().message({ type: "thermal.alert", data: { event: "warn", temp_c: 76 } });
+  });
+  expect(result.current.server?.state).toBe("loading");
+  expect(result.current.logs).toEqual(["load_tensors: done"]);
+  expect(result.current.alert).toEqual({ event: "warn", temp_c: 76 });
+  act(() => latest().message({ type: "thermal.alert", data: { event: "recovered", temp_c: 60 } }));
+  expect(result.current.alert).toBeNull();
 });

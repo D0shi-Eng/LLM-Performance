@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import uPlot from "uplot";
 
-import { chartHeight } from "../lib/chartSize";
+import { plotHeight, WINDOW_SECONDS } from "../lib/chartSize";
 
 export interface ChartSeries {
   label: string;
@@ -29,7 +29,8 @@ function buildOptions(series: ChartSeries[], width: number, height: number): uPl
     height,
     legend: { show: true },
     cursor: { drag: { x: false, y: false } },
-    scales: { x: { time: true } },
+    // محور الزمن ثابت على آخر 5 دقائق حتى لا يتمدد لسنوات حين تكون العيّنات قليلة
+    scales: { x: { time: true, range: (_u, _min, max) => [max - WINDOW_SECONDS, max] } },
     axes: [
       { stroke: axisStroke, grid },
       ...scales.map((scale, index) => ({
@@ -64,16 +65,17 @@ export function LiveChart({ title, times, series }: Props) {
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const size = () => ({ width: container.clientWidth || 600, height: chartHeight(window.innerHeight) });
+    const size = () => ({
+      width: container.clientWidth || 600,
+      height: plotHeight(container.clientHeight),
+    });
     const plot = new uPlot(buildOptions(series, size().width, size().height), [[]], container);
     plotRef.current = plot;
     const resize = () => plot.setSize(size());
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
     observer?.observe(container);
-    window.addEventListener("resize", resize);
     return () => {
       observer?.disconnect();
-      window.removeEventListener("resize", resize);
       plot.destroy();
       plotRef.current = null;
     };

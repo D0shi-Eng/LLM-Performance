@@ -2,11 +2,15 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 import { BottleneckBanner } from "../components/BottleneckBanner";
+import { CpuCores } from "../components/CpuCores";
+import { GpuDetails } from "../components/GpuDetails";
 import { KpiTile, type Tone } from "../components/KpiTile";
 import { LiveChart } from "../components/LiveChart";
 import { ServerCard } from "../components/ServerCard";
+import { ServerControls } from "../components/ServerControls";
 import { useFormat } from "../hooks/useFormat";
 import { recentBottleneck } from "../lib/bottleneck";
+import type { ServerSnapshot } from "../lib/control";
 import type { Digits } from "../lib/format";
 import type { Sample } from "../lib/telemetry";
 
@@ -14,6 +18,7 @@ interface Props {
   samples: Sample[];
   latest: Sample | null;
   digits: Digits;
+  snapshot?: ServerSnapshot | null;
 }
 
 const WARN_TEMP_C = 75;
@@ -27,7 +32,7 @@ function temperatureTone(temp: number): Tone {
 }
 
 /** صفحة النظرة العامة: مربعات الأرقام والرسوم الحية وبطاقة الخادم. */
-export function Overview({ samples, latest, digits }: Props) {
+export function Overview({ samples, latest, digits, snapshot = null }: Props) {
   const { t } = useTranslation();
   const format = useFormat(digits);
 
@@ -47,7 +52,7 @@ export function Overview({ samples, latest, digits }: Props) {
   const ofTotal = (used: string, total: string) => `${used} ${t("kpi.of")} ${total}`;
 
   return (
-    <>
+    <div className="page page-overview">
       <BottleneckBanner
         bottleneck={recentBottleneck(samples)}
         powerLimitW={gpu?.power_limit_w ?? null}
@@ -113,7 +118,13 @@ export function Overview({ samples, latest, digits }: Props) {
         />
       </div>
 
-      <ServerCard server={server} format={format} />
-    </>
+      <div className="bottom-grid">
+        <ServerCard server={server} format={format}>
+          <ServerControls snapshot={snapshot} />
+        </ServerCard>
+        <GpuDetails gpu={gpu} format={format} />
+        <CpuCores host={host} format={format} />
+      </div>
+    </div>
   );
 }
