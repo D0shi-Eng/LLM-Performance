@@ -53,6 +53,8 @@
 - [ ] **Step 3: اختبار فاشل** `tests/test_smoke.py`:
 ```python
 import llmperf
+
+
 def test_version():
     assert llmperf.__version__ == "0.1.0"
 ```
@@ -87,16 +89,29 @@ def test_version():
 ```python
 def test_decode_power_cap_and_idle():
     assert decode_throttle_reasons(0x5) == {ThrottleReason.GPU_IDLE, ThrottleReason.SW_POWER_CAP}
+
+
 def test_decode_ignores_unknown_bits():
     assert decode_throttle_reasons(0x100) == frozenset()
+
+
 def test_thermal_beats_power_cap():
-    assert primary_bottleneck(frozenset({ThrottleReason.SW_POWER_CAP, ThrottleReason.HW_THERMAL})) == ThrottleReason.HW_THERMAL
+    assert (
+        primary_bottleneck(frozenset({ThrottleReason.SW_POWER_CAP, ThrottleReason.HW_THERMAL}))
+        == ThrottleReason.HW_THERMAL
+    )
+
+
 def test_idle_only_is_not_a_bottleneck():
     assert primary_bottleneck(frozenset({ThrottleReason.GPU_IDLE})) is None
+
+
 def test_sample_to_dict_is_json_ready():
-    d = sample_to_dict(make_sample(throttle=0x4))   # make_sample helper في الاختبار
+    d = sample_to_dict(make_sample(throttle=0x4))  # make_sample helper في الاختبار
     json.dumps(d)
     assert d["gpu"]["throttle"] == ["sw_power_cap"] and d["gpu"]["bottleneck"] == "sw_power_cap"
+
+
 def test_sample_to_dict_without_gpu():
     assert sample_to_dict(make_sample(gpu=None))["gpu"] is None
 ```
