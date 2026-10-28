@@ -128,7 +128,7 @@ async def test_measures_each_candidate_and_recommends_real_gain():
     report = await tuner.run(BASE, max_trials=5)
     assert [t.name for t in report.trials] == list(SPEEDS)
     assert all(t.status == "measured" for t in report.trials)
-    assert supervisor.stops == 5
+    assert supervisor.stops == 6  # خمسة مرشحين + إعادة قياس خط الأساس
     assert report.recommended == "ub-2048"
     assert report.trials[0].vram_mb == 7400
 
@@ -191,3 +191,40 @@ async def test_apply_unmeasured_candidate_is_refused():
     with pytest.raises(TuneRefused) as exc:
         tuner.apply("ub-1024")
     assert exc.value.code == "tune.not_measured"
+
+
+class DriftingLab(FakeLab):
+    """خط الأساس يُقاس أبطأ في المرة الثانية، كما يحدث حين يسخن الكرت أثناء الضبط."""
+
+    def __init__(self, supervisor, second_baseline_gen):
+        super().__init__(supervisor)
+        self.second_baseline_gen = second_baseline_gen
+        self.baseline_runs = 0
+
+    async def run(self, request):
+        run = await super().run(request)
+        if self.supervisor.started[-1] == "baseline":
+            self.baseline_runs += 1
+            if self.baseline_runs == 2:
+                gen = self.second_baseline_gen
+                iterations = [IterationMetrics(4000.0, 880.0 + d, gen + d / 10) for d in (-1, 0, 1)]
+                run = replace(run, cases=[CaseResult.from_iterations(request.cases[0], iterations)])
+        return run
+
+
+async def test_baseline_is_rechecked_at_the_end():
+    supervisor = FakeSupervisor()
+    tuner, *_ = make_tuner(supervisor=supervisor, lab=DriftingLab(supervisor, 45.0))
+    report = await tuner.run(BASE, max_trials=3)
+    assert supervisor.started == ["baseline", "ub-1024", "ub-2048", "baseline"]
+    assert report.drift_pct is not None and abs(report.drift_pct) < 2
+    assert report.recommended == "ub-2048"
+
+
+async def test_drift_blocks_recommendation():
+    supervisor = FakeSupervisor()
+    tuner, *_ = make_tuner(supervisor=supervisor, lab=DriftingLab(supervisor, 41.0))
+    report = await tuner.run(BASE, max_trials=3)
+    assert report.drift_pct is not None and report.drift_pct < -2
+    assert report.recommended is None
+    assert report.drift_detected is True

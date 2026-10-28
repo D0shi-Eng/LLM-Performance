@@ -154,6 +154,14 @@ export function TunePanel({ report, format }: Props) {
           </table>
         </div>
       ) : null}
+      {report && !report.running && report.drift_detected ? (
+        <p className="alert alert-error" role="alert">
+          {t("tune.drift_detected", { pct: format(report.drift_pct ?? 0, 1) })}
+        </p>
+      ) : null}
+      {report && !report.running && !report.drift_detected && report.drift_pct !== null ? (
+        <p className="muted">{t("tune.drift_ok", { pct: format(report.drift_pct, 1) })}</p>
+      ) : null}
       {report && !report.running && report.recommended === "baseline" ? (
         <p className="alert alert-ok" role="status">
           {t("tune.keep_current")}

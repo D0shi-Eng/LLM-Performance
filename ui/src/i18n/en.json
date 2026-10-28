@@ -291,7 +291,9 @@
     "applied": "Saved as version {{v}}. Start it from the Models page.",
     "names": {
       "baseline": "Current setup"
-    }
+    },
+    "drift_detected": "Conditions changed during tuning: the baseline moved {{pct}}% between start and end (usually heat). Results are unreliable; let the GPU cool and tune again.",
+    "drift_ok": "Baseline re-measured at the end: only {{pct}}% change — conditions were stable."
   },
   "discovery": {
     "title": "Local servers",

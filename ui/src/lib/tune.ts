@@ -23,6 +23,8 @@ export interface TuneReport {
   planned: number;
   trials: Trial[];
   recommended: string | null;
+  drift_pct: number | null;
+  drift_detected: boolean;
 }
 
 export const tuneStatus = () => apiFetch<TuneReport | null>("/api/tune/status");

@@ -13,7 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Literal, Protocol
 
-from llmperf.domain.bench import BenchCase, BenchRun, Summary, verdict
+from llmperf.domain.bench import MIN_EFFECT, BenchCase, BenchRun, Summary, verdict
 from llmperf.domain.ports import GpuSource
 from llmperf.domain.profile import ModelProfile, profile_hash
 from llmperf.domain.tuning import Candidate, tuning_candidates
@@ -67,6 +67,9 @@ class TuneReport:
     planned: int
     trials: list[Trial]
     recommended: str | None
+    # تغيّر خط الأساس بين أول الضبط وآخره (%)؛ قيمة كبيرة تعني أن الظروف تغيرت أثناء التجارب
+    drift_pct: float | None = None
+    drift_detected: bool = False
 
 
 class TuneRefused(Exception):
@@ -127,8 +130,29 @@ class Tuner:
             if trial.status == "cancelled" or self._cancel_requested:
                 break
         cancelled = any(t.status == "cancelled" for t in trials) or self._cancel_requested
-        recommended = None if cancelled else _recommend(trials)
-        return self._update(base, trials, len(candidates), running=False, recommended=recommended)
+        drift = None if cancelled else await self._baseline_drift(candidates[0], trials)
+        drifted = drift is not None and abs(drift) >= MIN_EFFECT * 100
+        recommended = None if cancelled or drifted else _recommend(trials)
+        return self._update(
+            base,
+            trials,
+            len(candidates),
+            running=False,
+            recommended=recommended,
+            drift_pct=drift,
+            drift_detected=drifted,
+        )
+
+    async def _baseline_drift(self, baseline: Candidate, trials: list[Trial]) -> float | None:
+        """يعيد قياس خط الأساس في النهاية؛ التجارب المتتالية تسخّن الكرت فتظلم المتأخرة."""
+        first = trials[0] if trials else None
+        measured = [t for t in trials if t.status == "measured"]
+        if first is None or first.gen_tps is None or len(measured) < 2:
+            return None
+        recheck = await self._try(baseline)
+        if recheck.gen_tps is None:
+            return None
+        return round((recheck.gen_tps.median / first.gen_tps.median - 1) * 100, 2)
 
     def apply(self, name: str) -> ModelProfile:
         trial = next(
@@ -190,9 +214,18 @@ class Tuner:
         planned: int,
         running: bool,
         recommended: str | None = None,
+        drift_pct: float | None = None,
+        drift_detected: bool = False,
     ) -> TuneReport:
         self._report = TuneReport(
-            base.id, base.version, running, planned, list(trials), recommended
+            base.id,
+            base.version,
+            running,
+            planned,
+            list(trials),
+            recommended,
+            drift_pct,
+            drift_detected,
         )
         for queue in self._subscribers:
             if queue.full():
