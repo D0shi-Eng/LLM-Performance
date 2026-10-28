@@ -1,7 +1,7 @@
 """قواعد القياس العادل: الملخص الإحصائي، بصمة البيئة، والحكم بين قياسين.
 
-الحكم محافظ عمدًا: "تحسن" أو "تراجع" فقط إذا لم يتداخل مدى p10–p90 للقياسين؛
-وإلا فالفرق داخل الضجيج ولا يُدّعى أي تحسن.
+الحكم محافظ عمدًا: "تحسن" أو "تراجع" فقط إذا لم يتداخل مدى p10–p90 للقياسين
+وكان الفرق 2% على الأقل؛ وإلا فالفرق داخل الضجيج ولا يُدّعى أي تحسن.
 """
 
 from __future__ import annotations
@@ -111,7 +111,16 @@ def summarize(values: Sequence[float]) -> Summary:
     )
 
 
-def verdict(before: Summary, after: Summary, higher_is_better: bool) -> Verdict:
+# أقل فرق له معنى عملي؛ تحته يُعد الفرق ضجيجًا حتى لو انفصل المدى إحصائيًا
+MIN_EFFECT = 0.02
+
+
+def verdict(
+    before: Summary, after: Summary, higher_is_better: bool, min_effect: float = MIN_EFFECT
+) -> Verdict:
+    """حكم بشرطين: لا تداخل بين p10–p90، وفرق الوسيطين لا يقل عن min_effect."""
+    if before.median and abs(after.median - before.median) / abs(before.median) < min_effect:
+        return "no_difference"
     if after.p10 > before.p90:
         return "improved" if higher_is_better else "regressed"
     if after.p90 < before.p10:

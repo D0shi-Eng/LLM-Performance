@@ -124,3 +124,16 @@ def test_compare_with_incomplete_run_is_invalid():
     from llmperf.domain.bench import compare_runs
 
     assert compare_runs(_run(FP, [40.0]), _run(FP, [41.0], status="cancelled")).valid is False
+
+
+def test_tiny_separated_difference_is_not_meaningful():
+    # قياس حقيقي على Bonsai: 44.6 مقابل 45.0 توكن/ث، مدى ضيق جدًا لا يتداخل
+    q4 = Summary(median=44.6, p10=44.5, p90=44.8)
+    q8 = Summary(median=45.0, p10=45.0, p90=45.1)
+    assert verdict(q4, q8, higher_is_better=True) == "no_difference"
+
+
+def test_separated_difference_above_two_percent_counts():
+    before = Summary(median=44.6, p10=44.5, p90=44.8)
+    after = Summary(median=46.0, p10=45.9, p90=46.1)
+    assert verdict(before, after, higher_is_better=True) == "improved"
