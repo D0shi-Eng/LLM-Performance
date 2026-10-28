@@ -74,3 +74,13 @@ test("connects when the bridge is injected after load", async ({ page }) => {
   await expect(page.locator(".connection-open")).toBeVisible({ timeout: 5_000 });
   await expect(page.locator('[data-testid^="kpi-"]')).toHaveCount(6);
 });
+
+test("wide screens use the full width and taller charts", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await openApp(page);
+  await expect(page.locator('[data-testid^="kpi-"]')).toHaveCount(6);
+  const content = await page.locator(".content").boundingBox();
+  const chart = await page.locator(".chart-canvas canvas").first().boundingBox();
+  expect(content!.width).toBeGreaterThan(1800);
+  expect(chart!.height).toBeGreaterThan(320);
+});

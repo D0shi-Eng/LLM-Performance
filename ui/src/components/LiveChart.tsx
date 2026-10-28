@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import uPlot from "uplot";
 
+import { chartHeight } from "../lib/chartSize";
+
 export interface ChartSeries {
   label: string;
   /** اسم متغير CSS للون، مثل --chart-1، حتى يتبع الوضع الداكن تلقائيًا */
@@ -13,7 +15,6 @@ interface Props {
   title: string;
   times: number[];
   series: ChartSeries[];
-  height?: number;
 }
 
 const cssVar = (name: string) =>
@@ -55,7 +56,7 @@ function buildOptions(series: ChartSeries[], width: number, height: number): uPl
  * رسم حي بـ uPlot. محور الزمن من اليسار إلى اليمين في اللغتين (اصطلاح الرسوم)،
  * لذلك الحاوية dir="ltr" دائمًا؛ ينعكس التخطيط المحيط فقط.
  */
-export function LiveChart({ title, times, series, height = 220 }: Props) {
+export function LiveChart({ title, times, series }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<uPlot | null>(null);
   const labels = series.map((s) => s.label).join("|");
@@ -63,21 +64,22 @@ export function LiveChart({ title, times, series, height = 220 }: Props) {
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    const plot = new uPlot(buildOptions(series, container.clientWidth || 600, height), [[]], container);
+    const size = () => ({ width: container.clientWidth || 600, height: chartHeight(window.innerHeight) });
+    const plot = new uPlot(buildOptions(series, size().width, size().height), [[]], container);
     plotRef.current = plot;
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? null
-        : new ResizeObserver(() => plot.setSize({ width: container.clientWidth, height }));
+    const resize = () => plot.setSize(size());
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
     observer?.observe(container);
+    window.addEventListener("resize", resize);
     return () => {
       observer?.disconnect();
+      window.removeEventListener("resize", resize);
       plot.destroy();
       plotRef.current = null;
     };
     // نعيد بناء الرسم عند تغيّر أسماء السلاسل (تبديل اللغة) فقط، لا مع كل عيّنة
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [labels, height]);
+  }, [labels]);
 
   useEffect(() => {
     plotRef.current?.setData([times, ...series.map((s) => s.values)] as uPlot.AlignedData);

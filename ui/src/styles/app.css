@@ -93,7 +93,8 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--gap);
-  max-width: 1440px;
+  /* الشاشات الكبيرة تُستغل كاملة؛ الحد الأعلى يمنع أسطرًا طويلة جدًا على شاشات 4K */
+  max-width: 2560px;
   inline-size: 100%;
   margin-inline: auto;
 }
