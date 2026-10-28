@@ -1,0 +1,96 @@
+"""قواعد القياس العادل: الملخص الإحصائي، بصمة البيئة، والحكم بين قياسين.
+
+الحكم محافظ عمدًا: "تحسن" أو "تراجع" فقط إذا لم يتداخل مدى p10–p90 للقياسين؛
+وإلا فالفرق داخل الضجيج ولا يُدّعى أي تحسن.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, fields
+from statistics import median
+from typing import Literal
+
+Verdict = Literal["improved", "regressed", "no_difference"]
+
+
+@dataclass(frozen=True)
+class BenchCase:
+    prompt_tokens: int
+    gen_tokens: int
+
+
+DEFAULT_CASES: tuple[BenchCase, ...] = (
+    BenchCase(512, 256),
+    BenchCase(4096, 256),
+    BenchCase(16384, 256),
+)
+
+
+@dataclass(frozen=True)
+class IterationMetrics:
+    ttft_ms: float
+    prompt_tps: float
+    gen_tps: float
+
+
+@dataclass(frozen=True)
+class Summary:
+    median: float
+    p10: float
+    p90: float
+
+
+@dataclass(frozen=True)
+class EnvFingerprint:
+    gpu_name: str
+    driver: str
+    build: str
+    profile_hash: str
+    ram_mhz: str
+    power_plan: str
+
+
+def summarize(values: Sequence[float]) -> Summary:
+    if not values:
+        raise ValueError("no values to summarize")
+    ordered = sorted(values)
+    return Summary(
+        median=round(median(ordered), 3),
+        p10=round(_percentile(ordered, 0.10), 3),
+        p90=round(_percentile(ordered, 0.90), 3),
+    )
+
+
+def verdict(before: Summary, after: Summary, higher_is_better: bool) -> Verdict:
+    if after.p10 > before.p90:
+        return "improved" if higher_is_better else "regressed"
+    if after.p90 < before.p10:
+        return "regressed" if higher_is_better else "improved"
+    return "no_difference"
+
+
+def fingerprint_mismatches(
+    a: EnvFingerprint, b: EnvFingerprint, varied: Iterable[str] = ("profile_hash",)
+) -> list[str]:
+    """الحقول التي اختلفت بين البيئتين عدا المتغير المقصود؛ قائمة فارغة = مقارنة صالحة."""
+    skip = set(varied)
+    return [
+        f.name
+        for f in fields(EnvFingerprint)
+        if f.name not in skip and getattr(a, f.name) != getattr(b, f.name)
+    ]
+
+
+def cases_for(n_ctx: int, cases: Sequence[BenchCase]) -> tuple[list[BenchCase], list[BenchCase]]:
+    """يفصل الحالات التي تتسع في سياق الخادم عن التي لا تتسع (تُستبعد ويُذكر ذلك)."""
+    kept = [c for c in cases if c.prompt_tokens + c.gen_tokens <= n_ctx]
+    skipped = [c for c in cases if c not in kept]
+    return kept, skipped
+
+
+def _percentile(ordered: Sequence[float], fraction: float) -> float:
+    position = fraction * (len(ordered) - 1)
+    lower = int(position)
+    upper = min(lower + 1, len(ordered) - 1)
+    return ordered[lower] + (position - lower) * (ordered[upper] - ordered[lower])

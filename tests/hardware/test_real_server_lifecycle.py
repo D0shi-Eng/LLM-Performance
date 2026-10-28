@@ -47,17 +47,19 @@ async def test_start_and_stop_bonsai_through_supervisor():
     estimate = fits.evaluate(profile).estimate
     logs = LogBuffer()
     async with httpx.AsyncClient() as client:
-        supervisor = ServerSupervisor(SupervisorDeps(
-            launcher=JobProcessLauncher(),
-            find_external=lambda exclude: find_llama_servers(exclude),
-            port_owner=port_owner,
-            health=lambda url: LlamaHttp(url, client).health(),
-            probe=NullProbe(),
-            logs=logs,
-            fit_check=fits.check,
-            sensor_ok=lambda: gpu.read() is not None,
-            allow_without_sensor=lambda: False,
-        ))
+        supervisor = ServerSupervisor(
+            SupervisorDeps(
+                launcher=JobProcessLauncher(),
+                find_external=lambda exclude: find_llama_servers(exclude),
+                port_owner=port_owner,
+                health=lambda url: LlamaHttp(url, client).health(),
+                probe=NullProbe(),
+                logs=logs,
+                fit_check=fits.check,
+                sensor_ok=lambda: gpu.read() is not None,
+                allow_without_sensor=lambda: False,
+            )
+        )
         started = time.monotonic()
         snapshot = await supervisor.start(profile)
         load_s = time.monotonic() - started
@@ -69,8 +71,10 @@ async def test_start_and_stop_bonsai_through_supervisor():
 
     await asyncio.sleep(3)
     after = gpu.read()
-    print(f"\nload={load_s:.1f}s estimate={estimate.total_mb}MB "
-          f"measured_delta={loaded.vram_used_mb - baseline.vram_used_mb}MB "
-          f"vram_after_stop={after.vram_used_mb}MB pid_alive={psutil.pid_exists(pid)}")
+    print(
+        f"\nload={load_s:.1f}s estimate={estimate.total_mb}MB "
+        f"measured_delta={loaded.vram_used_mb - baseline.vram_used_mb}MB "
+        f"vram_after_stop={after.vram_used_mb}MB pid_alive={psutil.pid_exists(pid)}"
+    )
     assert not psutil.pid_exists(pid)
     assert after.vram_used_mb - baseline.vram_used_mb < 200
