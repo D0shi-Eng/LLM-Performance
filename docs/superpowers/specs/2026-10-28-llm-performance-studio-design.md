@@ -84,7 +84,9 @@ metrics = true
 |---|---|
 | NVML | الاستغلال، VRAM، الحرارة، الطاقة، ترددات GPU/الذاكرة، المروحة، **throttle reasons** |
 | psutil | المعالج لكل نواة، الرام، swap |
-| llama-server | `/metrics` (tokens/s للتوليد والطلب، امتلاء KV، الطلبات الجارية)، `/slots` (السياق المستخدم) |
+| llama-server | `/slots` (سعة السياق `n_ctx`، `is_processing`، `next_token.n_decoded` لحساب سرعة التوليد الحية)، `/metrics` عند تفعيله (`tokens_predicted_total`، `prompt_tokens_seconds`، `requests_processing`، `n_tokens_max` = أعلى طول سياق رُصد) |
+
+ملاحظة: llama-server لا يكشف "السياق المستخدم الآن" ولا امتلاء KV؛ تعرض اللوحة السعة وأعلى طول رُصد فقط.
 
 - ذاكرة دائرية لآخر 15 دقيقة، تُبث عبر WebSocket كحدث `telemetry.sample`.
 - لا تُحفظ على القرص؛ زر تصدير الجلسة إلى CSV.
