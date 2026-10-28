@@ -1,0 +1,54 @@
+/* رموز التصميم: كل الألوان والمسافات من هنا، مع وضع داكن تلقائي. */
+:root {
+  --font-ar: "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
+  --font-en: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  --bg: #f4f6fa;
+  --surface: #ffffff;
+  --surface-2: #eef1f6;
+  --border: #dde2ea;
+  --text: #121826;
+  --text-muted: #5b6577;
+  --accent: #2563eb;
+  --accent-soft: #dbe7ff;
+  --ok: #15803d;
+  --warn: #b45309;
+  --warn-soft: #fff4e0;
+  --danger: #b91c1c;
+  --chart-1: #2563eb;
+  --chart-2: #db2777;
+  --chart-grid: #e3e7ee;
+
+  --radius: 12px;
+  --gap: 16px;
+  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b0f17;
+    --surface: #121826;
+    --surface-2: #1a2233;
+    --border: #253049;
+    --text: #e6eaf2;
+    --text-muted: #94a0b8;
+    --accent: #6ea8fe;
+    --accent-soft: #1b2b4d;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+    --warn-soft: #2d230d;
+    --danger: #f87171;
+    --chart-1: #6ea8fe;
+    --chart-2: #f472b6;
+    --chart-grid: #222c40;
+    --shadow: none;
+    color-scheme: dark;
+  }
+}
+
+/* الأيقونات ذات الاتجاه تنعكس في العربية؛ غيرها يبقى كما هو */
+[dir="rtl"] .icon-directional {
+  transform: scaleX(-1);
+}

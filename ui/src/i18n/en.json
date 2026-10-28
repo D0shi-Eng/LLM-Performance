@@ -1,0 +1,77 @@
+{
+  "app": {
+    "title": "LLM Performance Studio",
+    "subtitle": "Live model and hardware monitoring"
+  },
+  "lang": {
+    "label": "Language",
+    "ar": "العربية",
+    "en": "English"
+  },
+  "connection": {
+    "connecting": "Connecting…",
+    "open": "Connected",
+    "closed": "Disconnected"
+  },
+  "kpi": {
+    "gen_tok_s": "Generation speed",
+    "vram": "GPU memory",
+    "gpu_temp": "GPU temperature",
+    "power": "Power draw",
+    "cpu": "CPU",
+    "ram": "RAM",
+    "of": "of"
+  },
+  "units": {
+    "tok_s": "tok/s",
+    "gb": "GB",
+    "celsius": "°C",
+    "watt": "W",
+    "percent": "%"
+  },
+  "chart": {
+    "generation": "Generation speed — last 5 minutes",
+    "thermal": "Temperature and power — last 5 minutes",
+    "temp_series": "Temperature",
+    "power_series": "Power"
+  },
+  "bottleneck": {
+    "title": "Current bottleneck",
+    "sw_power_cap": "The GPU is held at its power limit ({{limit}} W). This is the maximum allowed for this card.",
+    "hw_slowdown": "Hardware slowdown (thermal or power). Check cooling and the power supply.",
+    "sw_thermal": "The driver is lowering clocks due to temperature. Improve airflow or reduce load.",
+    "hw_thermal": "Hardware thermal slowdown: the GPU is too hot.",
+    "hw_power_brake": "Hardware power brake is active: the power supply is insufficient.",
+    "app_clocks": "Clocks are pinned by application clock settings.",
+    "sync_boost": "Clocks are limited by sync boost with another GPU."
+  },
+  "server": {
+    "title": "Model server",
+    "status": {
+      "down": "Stopped",
+      "loading": "Loading",
+      "ready": "Ready",
+      "error": "Error"
+    },
+    "ownership": {
+      "external": "External — monitor only",
+      "owned": "Managed by the tool"
+    },
+    "address": "Address",
+    "build": "llama.cpp build",
+    "model": "Model",
+    "context": "Context size",
+    "peak_context": "Peak observed",
+    "busy_slots": "Active requests",
+    "metrics_disabled": "/metrics is not enabled on this server; speed is derived from /slots only."
+  },
+  "common": {
+    "unavailable": "Unavailable",
+    "export_csv": "Export session CSV"
+  },
+  "errors": {
+    "token_unavailable": "Could not get the session token. Launch the tool via llmperf.cmd.",
+    "invalid_token": "Invalid session token.",
+    "network": "Could not reach the backend."
+  }
+}

@@ -1,0 +1,106 @@
+/* تخطيط التطبيق: خصائص منطقية فقط حتى ينعكس كل شيء تلقائيًا بين RTL و LTR. */
+* {
+  box-sizing: border-box;
+}
+
+html[lang="ar"] {
+  font-family: var(--font-ar);
+}
+
+html[lang="en"] {
+  font-family: var(--font-en);
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  padding-block: 14px;
+  padding-inline: 24px;
+  background: var(--surface);
+  border-block-end: 1px solid var(--border);
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.brand p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lang-switch {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.lang-switch button {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  padding-block: 6px;
+  padding-inline: 14px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.lang-switch button[lang="ar"] {
+  font-family: var(--font-ar);
+}
+
+.lang-switch button[lang="en"] {
+  font-family: var(--font-en);
+}
+
+.lang-switch button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.content {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  max-width: 1440px;
+  inline-size: 100%;
+  margin-inline: auto;
+}
+
+.ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}

@@ -1,0 +1,6 @@
+{
+  "plugins": ["stylelint-use-logical"],
+  "rules": {
+    "csstools/use-logical": ["always", { "except": ["width", "height", "min-width", "min-height", "max-width", "max-height"] }]
+  }
+}
