@@ -21,14 +21,36 @@ class Options:
     headless: bool
     port: int | None
     fake: bool
+    install_shortcuts: bool = False
 
 
 def parse_options(argv: Sequence[str], env: Mapping[str, str]) -> Options:
     parser = argparse.ArgumentParser(prog="llmperf", description="LLM Performance Studio")
     parser.add_argument("--headless", action="store_true", help="بلا نافذة (للاختبارات)")
     parser.add_argument("--port", type=int, default=None)
+    parser.add_argument(
+        "--install-shortcuts", action="store_true", help="اختصار سطح المكتب وقائمة ابدأ"
+    )
     args = parser.parse_args(list(argv))
-    return Options(headless=args.headless, port=args.port, fake=env.get("LLMPERF_FAKE") == "1")
+    return Options(
+        headless=args.headless,
+        port=args.port,
+        fake=env.get("LLMPERF_FAKE") == "1",
+        install_shortcuts=args.install_shortcuts,
+    )
+
+
+def ensure_streams(log_dir: Path) -> Path | None:
+    """pythonw يشغّل التطبيق بلا كونسول فتكون sys.stdout و sys.stderr فارغتين؛
+    نوجّههما إلى ملف سجل حتى لا تنهار أي طباعة أو سجل لاحقًا."""
+    if sys.stdout is not None and sys.stderr is not None:
+        return None
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_path = log_dir / "llmperf.log"
+    stream = log_path.open("a", encoding="utf-8", buffering=1)
+    sys.stdout = sys.stdout or stream
+    sys.stderr = sys.stderr or stream
+    return log_path
 
 
 def resolve_token(env: Mapping[str, str], fake: bool) -> str:
@@ -76,7 +98,14 @@ def main(
     launch: Callable[[Options, str], None] = launch,
 ) -> int:
     env = os.environ if env is None else env
+    ensure_streams(app_data_dir() / "logs")
     options = parse_options(argv if argv is not None else sys.argv[1:], env)
+    if options.install_shortcuts:
+        from llmperf.shell.shortcuts import install_shortcuts
+
+        for path in install_shortcuts():
+            print(path)
+        return 0
     instance = acquire(app_data_dir() / "app.lock")
     if instance is None:
         # نسخة أخرى تعمل: نخرج بهدوء بدل فتح منفذ ونافذة ثانية

@@ -7,8 +7,8 @@ from collections.abc import Callable
 
 import pystray
 import webview
-from PIL import Image, ImageDraw
 
+from llmperf.shell.icon import draw_icon
 from llmperf.shell.tray_holder import TrayHolder
 
 WINDOW_TITLE = "LLM Performance Studio"
@@ -24,21 +24,10 @@ class JsApi:
         return self._token
 
 
-def _tray_icon_image() -> Image.Image:
-    # أيقونة مرسومة برمجيًا: لا ملفات ثنائية في المستودع
-    image = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((4, 4, 60, 60), radius=14, fill=(37, 99, 235, 255))
-    for index, height in enumerate((18, 30, 42)):
-        left = 14 + index * 13
-        draw.rectangle((left, 50 - height, left + 9, 50), fill=(255, 255, 255, 255))
-    return image
-
-
 def _start_tray(on_open: Callable[[], None], on_quit: Callable[[], None]) -> pystray.Icon:
     icon = pystray.Icon(
         "llmperf",
-        _tray_icon_image(),
+        draw_icon(64),
         WINDOW_TITLE,
         menu=pystray.Menu(
             pystray.MenuItem("فتح / Open", lambda: on_open(), default=True),

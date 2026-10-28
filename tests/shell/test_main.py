@@ -28,3 +28,23 @@ def test_parse_options_reads_fake_env_and_flags():
 def test_parse_options_defaults():
     options = parse_options([], {})
     assert (options.headless, options.port, options.fake) == (False, None, False)
+
+
+def test_missing_streams_are_redirected_to_log_file(tmp_path, monkeypatch):
+    import sys
+
+    from llmperf.shell.main import ensure_streams
+
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", None)
+    log = ensure_streams(tmp_path / "logs")
+    print("hello from pythonw")
+    sys.stdout.flush()
+    assert log is not None
+    assert "hello from pythonw" in log.read_text(encoding="utf-8")
+
+
+def test_existing_streams_are_kept(tmp_path):
+    from llmperf.shell.main import ensure_streams
+
+    assert ensure_streams(tmp_path / "logs") is None
