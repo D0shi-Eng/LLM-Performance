@@ -216,7 +216,8 @@
     "bench_tokenize_failed": "Could not prepare the prompt via /tokenize.",
     "tune_busy": "Tuning is already running.",
     "tune_not_measured": "A candidate that was not measured cannot be applied.",
-    "tune_invalid_request": "Invalid tuning request (candidates between 1 and {{max_trials}})."
+    "tune_invalid_request": "Invalid tuning request (candidates between 1 and {{max_trials}}).",
+    "discovery_not_monitorable": "This server cannot be monitored (live monitoring is for llama.cpp servers only)."
   },
   "lab": {
     "title": "Performance lab",
@@ -291,5 +292,31 @@
     "names": {
       "baseline": "Current setup"
     }
+  },
+  "discovery": {
+    "title": "Local servers",
+    "scan": "Scan ports",
+    "scanning": "Scanning…",
+    "empty": "No local model server found.",
+    "port": "Port {{port}}",
+    "models": "{{n}} models",
+    "loaded": "Loaded: {{names}}",
+    "watch": "Monitor",
+    "watching": "Monitoring",
+    "monitor_only_llama": "Live monitoring and benchmarks are available for llama.cpp servers.",
+    "kinds": {
+      "llama.cpp": "llama.cpp",
+      "ollama": "Ollama",
+      "lm-studio": "LM Studio",
+      "openai": "OpenAI-compatible",
+      "jan": "Jan",
+      "vllm": "vLLM"
+    }
+  },
+  "theme": {
+    "label": "Appearance",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System"
   }
 }

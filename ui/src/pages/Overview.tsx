@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { BottleneckBanner } from "../components/BottleneckBanner";
 import { CpuCores } from "../components/CpuCores";
+import { DiscoveryPanel } from "../components/DiscoveryPanel";
 import { GpuDetails } from "../components/GpuDetails";
 import { KpiTile, type Tone } from "../components/KpiTile";
 import { LiveChart } from "../components/LiveChart";
@@ -122,6 +123,7 @@ export function Overview({ samples, latest, digits, snapshot = null }: Props) {
         <ServerCard server={server} format={format}>
           <ServerControls snapshot={snapshot} />
         </ServerCard>
+        <DiscoveryPanel />
         <GpuDetails gpu={gpu} format={format} />
         <CpuCores host={host} format={format} />
       </div>

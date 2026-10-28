@@ -1,0 +1,351 @@
+/* طبقة المظهر الزجاجي: الخلفية المتدرجة، الأسطح الشفافة، والطباعة البكسلية.
+   تُحمّل بعد app.css فتعيد تعريف المظهر فقط دون لمس التخطيط. */
+
+body {
+  background-color: var(--base);
+  background-image:
+    radial-gradient(42rem 32rem at 0% 0%, var(--blob-1), transparent 70%),
+    radial-gradient(38rem 30rem at 100% 0%, var(--blob-2), transparent 70%),
+    radial-gradient(40rem 34rem at 0% 100%, var(--blob-3), transparent 70%),
+    radial-gradient(36rem 30rem at 100% 100%, var(--blob-4), transparent 70%);
+  background-attachment: fixed;
+  color: var(--text);
+}
+
+/* ───── الأسطح الزجاجية ───── */
+.topbar,
+.nav-rail,
+.card,
+.kpi {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(var(--blur)) saturate(150%);
+}
+
+.topbar {
+  border-inline: 0;
+  border-block-start: 0;
+}
+
+.nav-rail {
+  border-block: 0;
+  border-inline-start: 0;
+  padding-block-start: 16px;
+}
+
+.card {
+  border-radius: var(--radius);
+}
+
+.kpi {
+  border-radius: var(--radius);
+  border-inline-start: 1px solid var(--glass-border);
+  position: relative;
+  overflow: hidden;
+}
+
+/* خط لوني رفيع في بداية المربع بدل الحد السميك */
+.kpi::before {
+  content: "";
+  position: absolute;
+  inset-block: 14px;
+  inset-inline-start: 0;
+  inline-size: 3px;
+  border-start-end-radius: 3px;
+  border-end-end-radius: 3px;
+  background: linear-gradient(var(--accent-2), var(--accent));
+}
+
+.kpi-warn::before {
+  background: var(--warn);
+}
+
+.kpi-danger::before {
+  background: var(--danger);
+}
+
+.chart-canvas,
+.log-view,
+.command-preview,
+input,
+select {
+  background: var(--surface-2);
+  border-color: var(--glass-edge);
+}
+
+.chart-canvas {
+  background: transparent;
+}
+
+/* ───── الطباعة: عناوين بكسلية وتسميات أحادية المسافة كالصورة المرجعية ───── */
+.brand h1 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+.brand p,
+.kpi h3,
+.subhead,
+.nav-item,
+.pill,
+.chip,
+.connection,
+.field > span,
+.field-inline > span,
+.data-table th,
+.server-row dt,
+.metric dt,
+.fit-legend dt {
+  font-family: var(--font-label);
+  letter-spacing: 0.08em;
+}
+
+html[lang="en"] .brand p,
+html[lang="en"] .kpi h3,
+html[lang="en"] .subhead,
+html[lang="en"] .nav-item,
+html[lang="en"] .pill,
+html[lang="en"] .connection,
+html[lang="en"] .field > span,
+html[lang="en"] .data-table th,
+html[lang="en"] .server-row dt,
+html[lang="en"] .metric dt {
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+/* العناوين الإنجليزية بكسلية؛ العربية تبقى بخطها لأن البكسل لا يدعم العربية */
+html[lang="en"] .card h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+html[lang="ar"] .card h2,
+html[lang="ar"] .brand h1 {
+  font-family: var(--font-ar);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* العربية لا تُفرّق حروفها: نلغي التباعد على النص العربي */
+html[lang="ar"] .kpi h3,
+html[lang="ar"] .subhead,
+html[lang="ar"] .nav-item,
+html[lang="ar"] .field > span,
+html[lang="ar"] .field-inline > span,
+html[lang="ar"] .data-table th,
+html[lang="ar"] .server-row dt,
+html[lang="ar"] .metric dt,
+html[lang="ar"] .pill,
+html[lang="ar"] .chip,
+html[lang="ar"] .connection,
+html[lang="ar"] .brand p,
+html[lang="ar"] .fit-legend dt {
+  font-family: var(--font-ar);
+  letter-spacing: 0;
+}
+
+.kpi-value,
+.num,
+.metric dd,
+.server-row dd,
+.fit-legend dd {
+  font-family: var(--font-mono);
+}
+
+.kpi-value {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+/* ───── الأزرار: كبسولات زجاجية، والأساسي متدرج بتوهج كالصورة ───── */
+.button-primary,
+.button-secondary,
+.button-danger {
+  border-radius: 999px;
+  padding-block: 8px;
+  padding-inline: 18px;
+  font-family: var(--font-label);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+html[lang="en"] .button-primary,
+html[lang="en"] .button-secondary,
+html[lang="en"] .button-danger {
+  text-transform: uppercase;
+}
+
+html[lang="ar"] .button-primary,
+html[lang="ar"] .button-secondary,
+html[lang="ar"] .button-danger {
+  font-family: var(--font-ar);
+  letter-spacing: 0;
+  font-size: 13px;
+}
+
+.button-primary {
+  background: linear-gradient(135deg, var(--accent-2), var(--accent));
+  box-shadow: var(--glow);
+  border: 1px solid rgb(255 255 255 / 35%);
+}
+
+.button-danger {
+  box-shadow: 0 6px 20px rgb(211 58 69 / 30%);
+}
+
+.button-secondary {
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow);
+}
+
+.button-primary:hover:not(:disabled),
+.button-secondary:hover:not(:disabled),
+.button-danger:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+/* مبدّلات مجزأة بشكل كبسولة (اللغة، المظهر) */
+.lang-switch,
+.theme-switch {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow);
+}
+
+.lang-switch button,
+.theme-switch button {
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  padding-block: 5px;
+  padding-inline: 12px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.lang-switch button[aria-pressed="true"],
+.theme-switch button[aria-pressed="true"] {
+  background: linear-gradient(135deg, var(--accent-2), var(--accent));
+  color: #fff;
+  box-shadow: var(--glow);
+  font-weight: 600;
+}
+
+.theme-switch svg {
+  inline-size: 16px;
+  block-size: 16px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  vertical-align: middle;
+}
+
+.nav-item {
+  border-radius: 999px;
+}
+
+.nav-item[aria-current="page"] {
+  background: var(--glass-strong);
+  color: var(--accent);
+  box-shadow: var(--shadow);
+}
+
+.pill {
+  border: 1px solid var(--glass-edge);
+}
+
+/* الجمل الطويلة داخل الشرائح تُقرأ بخط النص لا بخط التسميات */
+.chips .chip {
+  font-family: inherit;
+  letter-spacing: 0;
+  line-height: 1.6;
+}
+
+/* ───── قائمة الخوادم المكتشفة ───── */
+.server-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.server-item {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--glass-edge);
+}
+
+.server-item.watched {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-soft);
+}
+
+.server-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 4px;
+}
+
+.server-item-head .pill,
+.server-item-head .button-link {
+  margin-inline-start: auto;
+}
+
+.kind {
+  font-family: var(--font-label);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.kind-ollama {
+  background: rgb(26 165 184 / 14%);
+  color: var(--chart-1);
+}
+
+.kind-lm-studio,
+.kind-openai {
+  background: rgb(124 92 246 / 14%);
+  color: #7c5cf6;
+}
+
+.bottom-grid {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+@media (max-width: 1500px) {
+  .bottom-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* الوحدات والنصوص النائبة داخل الأرقام تُكتب بخط اللغة لا بالخط الأحادي */
+html[lang="ar"] .kpi-unit,
+html[lang="ar"] .unavailable {
+  font-family: var(--font-ar);
+  letter-spacing: 0;
+}

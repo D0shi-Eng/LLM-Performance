@@ -44,3 +44,12 @@ def test_warn_must_be_below_stop():
 
     with pytest.raises(ValueError):
         Settings.from_mapping({"warn_temp_c": 80, "stop_temp_c": 80})
+
+
+def test_theme_defaults_to_system_and_validates():
+    import pytest
+
+    assert Settings().theme == "system"
+    assert Settings.from_mapping({"theme": "dark"}).theme == "dark"
+    with pytest.raises(ValueError):
+        Settings.from_mapping({"theme": "neon"})

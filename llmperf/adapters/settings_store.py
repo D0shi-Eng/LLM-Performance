@@ -13,6 +13,7 @@ _log = logging.getLogger(__name__)
 
 Lang = Literal["ar", "en"]
 Digits = Literal["latn", "arab"]
+Theme = Literal["system", "light", "dark"]
 
 # الحد الأعلى المسموح لعتبة الإيقاف؛ لا يُسمح بتشغيل الكرت فوقه مهما كان الإعداد
 MAX_STOP_TEMP_C = 85
@@ -26,6 +27,7 @@ class Settings:
     warn_temp_c: int = 75
     stop_temp_c: int = 80
     allow_without_sensor: bool = False
+    theme: Theme = "system"
 
     @classmethod
     def from_mapping(cls, data: object) -> Settings:
@@ -40,6 +42,8 @@ class Settings:
     def validate(self) -> None:
         if self.lang not in get_args(Lang) or self.digits not in get_args(Digits):
             raise ValueError("unsupported language or digits")
+        if self.theme not in get_args(Theme):
+            raise ValueError("unsupported theme")
         if not all(isinstance(v, int) for v in (self.warn_temp_c, self.stop_temp_c)):
             raise ValueError("temperatures must be integers")
         if not MIN_STOP_TEMP_C <= self.stop_temp_c <= MAX_STOP_TEMP_C:

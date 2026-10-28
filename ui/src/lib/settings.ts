@@ -1,10 +1,12 @@
 import type { Lang } from "../i18n";
 import { apiFetch } from "./api";
 import type { Digits } from "./format";
+import type { Theme } from "./theme";
 
 export interface Settings {
   lang: Lang;
   digits: Digits;
+  theme?: Theme;
 }
 
 export interface FullSettings extends Settings {

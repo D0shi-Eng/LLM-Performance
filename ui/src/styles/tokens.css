@@ -1,51 +1,104 @@
-/* رموز التصميم: كل الألوان والمسافات من هنا، مع وضع داكن تلقائي. */
+/* رموز التصميم الزجاجي: كل الألوان والخطوط من هنا، بثيم فاتح وداكن.
+   الثيم يُختار بـ data-theme على <html>؛ وغيابه يعني اتباع النظام. */
 :root {
   --font-ar: "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
   --font-en: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --font-display: "Silkscreen", "Geist Mono", monospace;
+  --font-label: "Geist Mono", "Cascadia Mono", monospace;
+  --font-mono: "Geist Mono", "Cascadia Mono", Consolas, monospace;
 
-  --bg: #f4f6fa;
-  --surface: #ffffff;
-  --surface-2: #eef1f6;
-  --border: #dde2ea;
-  --text: #121826;
-  --text-muted: #5b6577;
-  --accent: #2563eb;
-  --accent-soft: #dbe7ff;
-  --ok: #15803d;
-  --warn: #b45309;
-  --warn-soft: #fff4e0;
-  --danger: #b91c1c;
-  --chart-1: #2563eb;
-  --chart-2: #db2777;
-  --chart-grid: #e3e7ee;
+  --base: #f2f0f3;
+  --blob-1: rgb(255 138 128 / 42%);
+  --blob-2: rgb(140 214 232 / 45%);
+  --blob-3: rgb(196 186 255 / 32%);
+  --blob-4: rgb(255 196 170 / 38%);
+  --glass: rgb(255 255 255 / 55%);
+  --glass-strong: rgb(255 255 255 / 72%);
+  --glass-border: rgb(255 255 255 / 75%);
+  --glass-edge: rgb(20 20 40 / 8%);
+  --blur: 20px;
+  --text: #1c1c26;
+  --text-muted: #6b6b7b;
+  --accent: #e9505b;
+  --accent-2: #ff7d6b;
+  --accent-soft: rgb(233 80 91 / 12%);
+  --ok: #138a52;
+  --warn: #b86a00;
+  --warn-soft: rgb(255 176 32 / 16%);
+  --danger: #d33a45;
+  --chart-1: #1aa5b8;
+  --chart-2: #e9505b;
+  --chart-grid: rgb(20 20 40 / 7%);
 
-  --radius: 12px;
+  /* أسماء قديمة تُستخدم في المكونات؛ تُشتق من الرموز الزجاجية */
+  --bg: var(--base);
+  --surface: var(--glass);
+  --surface-2: rgb(255 255 255 / 42%);
+  --border: var(--glass-edge);
+
+  --radius: 18px;
   --gap: 16px;
-  --shadow: 0 1px 2px rgb(16 24 40 / 6%), 0 1px 3px rgb(16 24 40 / 8%);
+  --shadow: 0 10px 32px rgb(40 30 60 / 8%), inset 0 1px 0 rgb(255 255 255 / 60%);
+  --glow: 0 6px 22px rgb(233 80 91 / 35%);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b0f17;
-    --surface: #121826;
-    --surface-2: #1a2233;
-    --border: #253049;
-    --text: #e6eaf2;
-    --text-muted: #94a0b8;
-    --accent: #6ea8fe;
-    --accent-soft: #1b2b4d;
+  :root:not([data-theme="light"]) {
+    --base: #0c0e16;
+    --blob-1: rgb(233 80 91 / 22%);
+    --blob-2: rgb(26 165 184 / 20%);
+    --blob-3: rgb(124 92 246 / 18%);
+    --blob-4: rgb(255 125 107 / 12%);
+    --glass: rgb(24 28 42 / 55%);
+    --glass-strong: rgb(30 34 50 / 78%);
+    --glass-border: rgb(255 255 255 / 9%);
+    --glass-edge: rgb(255 255 255 / 8%);
+    --text: #eceef5;
+    --text-muted: #9aa0b6;
+    --accent: #ff6b72;
+    --accent-2: #ff9a7a;
+    --accent-soft: rgb(255 107 114 / 16%);
     --ok: #4ade80;
     --warn: #fbbf24;
-    --warn-soft: #2d230d;
+    --warn-soft: rgb(251 191 36 / 14%);
     --danger: #f87171;
-    --chart-1: #6ea8fe;
-    --chart-2: #f472b6;
-    --chart-grid: #222c40;
-    --shadow: none;
+    --chart-1: #38c6d9;
+    --chart-2: #ff6b72;
+    --chart-grid: rgb(255 255 255 / 7%);
+    --surface-2: rgb(255 255 255 / 6%);
+    --shadow: 0 10px 36px rgb(0 0 0 / 35%), inset 0 1px 0 rgb(255 255 255 / 5%);
+    --glow: 0 6px 24px rgb(255 107 114 / 30%);
     color-scheme: dark;
   }
+}
+
+:root[data-theme="dark"] {
+  --base: #0c0e16;
+  --blob-1: rgb(233 80 91 / 22%);
+  --blob-2: rgb(26 165 184 / 20%);
+  --blob-3: rgb(124 92 246 / 18%);
+  --blob-4: rgb(255 125 107 / 12%);
+  --glass: rgb(24 28 42 / 55%);
+  --glass-strong: rgb(30 34 50 / 78%);
+  --glass-border: rgb(255 255 255 / 9%);
+  --glass-edge: rgb(255 255 255 / 8%);
+  --text: #eceef5;
+  --text-muted: #9aa0b6;
+  --accent: #ff6b72;
+  --accent-2: #ff9a7a;
+  --accent-soft: rgb(255 107 114 / 16%);
+  --ok: #4ade80;
+  --warn: #fbbf24;
+  --warn-soft: rgb(251 191 36 / 14%);
+  --danger: #f87171;
+  --chart-1: #38c6d9;
+  --chart-2: #ff6b72;
+  --chart-grid: rgb(255 255 255 / 7%);
+  --surface-2: rgb(255 255 255 / 6%);
+  --shadow: 0 10px 36px rgb(0 0 0 / 35%), inset 0 1px 0 rgb(255 255 255 / 5%);
+  --glow: 0 6px 24px rgb(255 107 114 / 30%);
+  color-scheme: dark;
 }
 
 /* الأيقونات ذات الاتجاه تنعكس في العربية؛ غيرها يبقى كما هو */

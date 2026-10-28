@@ -86,3 +86,26 @@ test("wide screens use the full width and taller charts", async ({ page }) => {
   expect(content!.width + nav!.width).toBeGreaterThan(1900);
   expect(chart!.height).toBeGreaterThan(320);
 });
+
+test("glass design in dark theme", async ({ page, request }) => {
+  await request.put("/api/settings", {
+    headers: { "X-LLMPerf-Token": TOKEN },
+    data: { theme: "dark", lang: "en" },
+  });
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await openApp(page);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator(".server-item")).toHaveCount(3);
+  await page.screenshot({ path: "test-results/look-dark-en.png" });
+  await request.put("/api/settings", {
+    headers: { "X-LLMPerf-Token": TOKEN },
+    data: { theme: "light", lang: "ar" },
+  });
+  await page.reload();
+  await expect(page.locator(".server-item")).toHaveCount(3);
+  await page.screenshot({ path: "test-results/look-light-ar.png" });
+  await request.put("/api/settings", {
+    headers: { "X-LLMPerf-Token": TOKEN },
+    data: { theme: "system" },
+  });
+});

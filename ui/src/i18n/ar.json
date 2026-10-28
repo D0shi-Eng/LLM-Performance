@@ -216,7 +216,8 @@
     "bench_tokenize_failed": "تعذّر تجهيز الطلب عبر /tokenize.",
     "tune_busy": "يوجد ضبط يعمل الآن.",
     "tune_not_measured": "لا يمكن تطبيق مرشح لم يُقس.",
-    "tune_invalid_request": "طلب ضبط غير صالح (المرشحون بين 1 و{{max_trials}})."
+    "tune_invalid_request": "طلب ضبط غير صالح (المرشحون بين 1 و{{max_trials}}).",
+    "discovery_not_monitorable": "هذا الخادم لا يمكن مراقبته (المراقبة الحية لخوادم llama.cpp فقط)."
   },
   "lab": {
     "title": "مختبر الأداء",
@@ -291,5 +292,31 @@
     "names": {
       "baseline": "الإعداد الحالي"
     }
+  },
+  "discovery": {
+    "title": "الخوادم المحلية",
+    "scan": "افحص المنافذ",
+    "scanning": "يفحص…",
+    "empty": "لم يُعثر على خادم نماذج يعمل محليًا.",
+    "port": "المنفذ {{port}}",
+    "models": "{{n}} نموذج",
+    "loaded": "محمّل: {{names}}",
+    "watch": "راقب",
+    "watching": "قيد المراقبة",
+    "monitor_only_llama": "المراقبة الحية والقياس متاحان لخوادم llama.cpp.",
+    "kinds": {
+      "llama.cpp": "llama.cpp",
+      "ollama": "Ollama",
+      "lm-studio": "LM Studio",
+      "openai": "متوافق مع OpenAI",
+      "jan": "Jan",
+      "vllm": "vLLM"
+    }
+  },
+  "theme": {
+    "label": "المظهر",
+    "light": "فاتح",
+    "dark": "داكن",
+    "system": "حسب النظام"
   }
 }

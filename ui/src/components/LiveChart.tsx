@@ -17,6 +17,9 @@ interface Props {
   series: ChartSeries[];
 }
 
+const formatClock = (seconds: number) =>
+  new Date(seconds * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
 const cssVar = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
 
@@ -32,7 +35,8 @@ function buildOptions(series: ChartSeries[], width: number, height: number): uPl
     // محور الزمن ثابت على آخر 5 دقائق حتى لا يتمدد لسنوات حين تكون العيّنات قليلة
     scales: { x: { time: true, range: (_u, _min, max) => [max - WINDOW_SECONDS, max] } },
     axes: [
-      { stroke: axisStroke, grid },
+      // الوقت فقط (ساعة:دقيقة:ثانية) حتى لا تتراكب التسمية الأولى مع التاريخ
+      { stroke: axisStroke, grid, values: (_u, splits) => splits.map(formatClock) },
       ...scales.map((scale, index) => ({
         scale,
         stroke: axisStroke,
