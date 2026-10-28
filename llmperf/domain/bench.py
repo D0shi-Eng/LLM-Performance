@@ -14,6 +14,15 @@ from typing import Literal
 Verdict = Literal["improved", "regressed", "no_difference"]
 
 
+class BenchError(Exception):
+    """فشل أثناء القياس برمز قابل للترجمة (الخادم لا يرد، لا توجد timings...)."""
+
+    def __init__(self, code: str, **params: object) -> None:
+        super().__init__(code)
+        self.code = code
+        self.params = params
+
+
 @dataclass(frozen=True)
 class BenchCase:
     prompt_tokens: int

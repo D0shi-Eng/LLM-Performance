@@ -4,20 +4,13 @@ from __future__ import annotations
 
 import httpx
 
-from llmperf.domain.bench import IterationMetrics
+from llmperf.domain.bench import BenchError, IterationMetrics
 
 # طلب طويل (16k) قد يستغرق دقيقة على كرت متوسط؛ المهلة سخية عمدًا
 _COMPLETION_TIMEOUT_S = 600.0
 _TOKENIZE_TIMEOUT_S = 10.0
 _FILLER_WORD = " hello"
 _SEED = 42
-
-
-class BenchError(Exception):
-    def __init__(self, code: str, **params: object) -> None:
-        super().__init__(code)
-        self.code = code
-        self.params = params
 
 
 class CompletionClient:
