@@ -20,7 +20,7 @@ test.beforeEach(async ({ request }) => {
 test("overview fills the screen without empty space below", async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await openApp(page);
-  await expect(page.locator(".bottom-grid .card")).toHaveCount(3);
+  await expect(page.locator(".bottom-grid > .card")).toHaveCount(4);
   const content = await page.locator(".content").boundingBox();
   const bottom = await page.locator(".bottom-grid").boundingBox();
   const gap = content!.y + content!.height - (bottom!.y + bottom!.height);
