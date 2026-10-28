@@ -1,15 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import {
-  BUSY_STATES,
-  errorOf,
-  listProfiles,
-  type Profile,
-  type ServerSnapshot,
-  startServer,
-  stopServer,
-} from "../lib/control";
+import { useProfiles } from "../hooks/useProfiles";
+import { BUSY_STATES, errorOf, type Profile, type ServerSnapshot, startServer, stopServer } from "../lib/control";
 
 interface Props {
   snapshot: ServerSnapshot | null;
@@ -25,7 +18,7 @@ interface Problem {
 /** تشغيل وإيقاف الخادم المُدار مع رسالة الرفض المترجمة بأرقامها. */
 export function ServerControls({ snapshot, profile }: Props) {
   const { t } = useTranslation();
-  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const profiles = useProfiles();
   const [chosen, setChosen] = useState<string>("");
   const [problem, setProblem] = useState<Problem | null>(null);
   const state = snapshot?.state ?? "stopped";
@@ -33,14 +26,8 @@ export function ServerControls({ snapshot, profile }: Props) {
   const running = state === "ready" || busy;
 
   useEffect(() => {
-    if (profile) return;
-    listProfiles()
-      .then((items) => {
-        setProfiles(items);
-        setChosen((current) => current || items[0]?.id || "");
-      })
-      .catch(() => setProfiles([]));
-  }, [profile]);
+    if (!profiles.some((item) => item.id === chosen)) setChosen(profiles[0]?.id ?? "");
+  }, [profiles, chosen]);
 
   const target = profile?.id ?? chosen;
   const failure = snapshot?.state === "error" && snapshot.error_code ? snapshot : null;

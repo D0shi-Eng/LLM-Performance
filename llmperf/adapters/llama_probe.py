@@ -54,6 +54,7 @@ class LlamaServerProbe:
             n_ctx=slots[0].n_ctx if slots else None,
             slots_busy=_busy(slots),
             gen_tok_s=self._tracker.update(self._now(), slots, counter),
+            last_gen_tok_s=self._tracker.last_request_rate(),
             prompt_tok_s_avg=metrics.get("prompt_tokens_seconds") if metrics else None,
             n_tokens_max=_as_int(metrics.get("n_tokens_max")) if metrics else None,
             metrics_enabled=metrics is not None,

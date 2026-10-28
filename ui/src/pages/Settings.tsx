@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { NumberField } from "../components/NumberField";
 import { errorOf } from "../lib/control";
 import type { Digits } from "../lib/format";
 import { applyLanguage } from "../lib/language";
@@ -67,26 +68,18 @@ export function Settings({ onDigits }: Props) {
 
         <h3 className="subhead">{t("settings.thermal")}</h3>
         <div className="field-grid">
-          <label className="field">
-            <span>{t("settings.warn")}</span>
-            <input
-              type="number"
-              dir="ltr"
-              value={draft.warn_temp_c}
-              onChange={(event) => update({ warn_temp_c: Number(event.target.value) })}
-            />
-          </label>
-          <label className="field">
-            <span>{t("settings.stop")}</span>
-            <input
-              type="number"
-              dir="ltr"
-              min={MIN_STOP}
-              max={MAX_STOP}
-              value={draft.stop_temp_c}
-              onChange={(event) => update({ stop_temp_c: Number(event.target.value) })}
-            />
-          </label>
+          <NumberField
+            label={t("settings.warn")}
+            value={draft.warn_temp_c}
+            onChange={(value) => update({ warn_temp_c: value ?? 0 })}
+          />
+          <NumberField
+            label={t("settings.stop")}
+            value={draft.stop_temp_c}
+            min={MIN_STOP}
+            max={MAX_STOP}
+            onChange={(value) => update({ stop_temp_c: value ?? 0 })}
+          />
         </div>
         <p className="muted">{t("settings.thermal_hint")}</p>
         {valid ? null : (

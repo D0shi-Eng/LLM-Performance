@@ -72,4 +72,5 @@ class FakeServerProbe:
             prompt_tok_s_avg=None,
             n_tokens_max=None,
             metrics_enabled=False,
+            last_gen_tok_s=44.6,
         )

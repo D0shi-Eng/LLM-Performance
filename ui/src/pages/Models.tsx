@@ -5,6 +5,7 @@ import { FitMeter } from "../components/FitMeter";
 import { ProfileEditor } from "../components/ProfileEditor";
 import { ServerControls } from "../components/ServerControls";
 import { useFormat } from "../hooks/useFormat";
+import { notifyProfilesChanged } from "../hooks/useProfiles";
 import {
   errorOf,
   getProfile,
@@ -61,6 +62,7 @@ export function Models({ digits, snapshot }: Props) {
       const { ids } = await importRunning();
       if (ids.length === 0) return { tone: "ok", key: "models.nothing_running" };
       await refresh(ids[0]);
+      notifyProfilesChanged();
       return { tone: "ok", key: "models.imported", params: { ids: ids.join("، ") } };
     });
 
@@ -68,6 +70,7 @@ export function Models({ digits, snapshot }: Props) {
     run(async () => {
       const saved = await saveProfile(draft);
       await refresh(saved.id);
+      notifyProfilesChanged();
       return { tone: "ok", key: "models.saved", params: { v: saved.version } };
     });
 

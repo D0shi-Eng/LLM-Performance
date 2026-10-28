@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { FlagValue, Profile } from "../lib/control";
+import { NumberField } from "./NumberField";
 
 interface Props {
   profile: Profile;
@@ -58,15 +59,13 @@ export function ProfileEditor({ profile, onSave }: Props) {
 
   const set = (key: string, value: FlagValue | null) => setFlags((current) => withFlag(current, key, value));
   const numberField = (key: string, label: string) => (
-    <label className="field">
-      <span>{label}</span>
-      <input
-        type="number"
-        dir="ltr"
-        value={typeof flags[key] === "number" ? String(flags[key]) : ""}
-        onChange={(event) => set(key, event.target.value === "" ? null : Number(event.target.value))}
-      />
-    </label>
+    <NumberField
+      label={label}
+      optional
+      min={0}
+      value={typeof flags[key] === "number" ? (flags[key] as number) : null}
+      onChange={(value) => set(key, value)}
+    />
   );
   const kvField = (key: string, label: string) => (
     <label className="field">

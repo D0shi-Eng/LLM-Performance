@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { type BenchProgress, cancelBench, RUNNING_PHASES, runBench } from "../lib/bench";
 import { errorOf, type ServerSnapshot } from "../lib/control";
+import { NumberField } from "./NumberField";
 
 interface Props {
   progress: BenchProgress | null;
@@ -47,18 +48,14 @@ export function BenchRunPanel({ progress, snapshot }: Props) {
             <option value="external">{t("lab.target_external")}</option>
           </select>
         </label>
-        <label className="field">
-          <span>{t("lab.repeats")}</span>
-          <input
-            type="number"
-            dir="ltr"
-            min={1}
-            max={MAX_REPEATS}
-            value={repeats}
-            disabled={running}
-            onChange={(event) => setRepeats(Number(event.target.value))}
-          />
-        </label>
+        <NumberField
+          label={t("lab.repeats")}
+          value={repeats}
+          min={1}
+          max={MAX_REPEATS}
+          disabled={running}
+          onChange={(value) => setRepeats(value ?? 0)}
+        />
         <label className="field">
           <span>{t("lab.label")}</span>
           <input value={label} maxLength={80} disabled={running} onChange={(event) => setLabel(event.target.value)} />

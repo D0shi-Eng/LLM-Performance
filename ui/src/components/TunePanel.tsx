@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Summary } from "../lib/bench";
-import { errorOf, listProfiles, type Profile } from "../lib/control";
+import { notifyProfilesChanged, useProfiles } from "../hooks/useProfiles";
+import { errorOf } from "../lib/control";
 import { applyTune, cancelTune, runTune, type TuneReport } from "../lib/tune";
+import { NumberField } from "./NumberField";
 
 interface Props {
   report: TuneReport | null;
@@ -15,20 +17,16 @@ const MAX_TRIALS = 5;
 /** الضبط التلقائي: تجربة فعلية لكل مرشح ثم توصية صادقة يمكن تطبيقها كنسخة جديدة. */
 export function TunePanel({ report, format }: Props) {
   const { t } = useTranslation();
-  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const profiles = useProfiles();
   const [chosen, setChosen] = useState("");
   const [trials, setTrials] = useState(MAX_TRIALS);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const running = report?.running ?? false;
 
+  // الاختيار يبقى صالحًا: إن حُذف الملف المختار أو لم يُختر بعد نأخذ الأول
   useEffect(() => {
-    listProfiles()
-      .then((items) => {
-        setProfiles(items);
-        setChosen((current) => current || items[0]?.id || "");
-      })
-      .catch(() => setProfiles([]));
-  }, []);
+    if (!profiles.some((item) => item.id === chosen)) setChosen(profiles[0]?.id ?? "");
+  }, [profiles, chosen]);
 
   const act = async (action: () => Promise<string | void>) => {
     setNotice(null);
@@ -65,18 +63,14 @@ export function TunePanel({ report, format }: Props) {
             ))}
           </select>
         </label>
-        <label className="field">
-          <span>{t("tune.trials")}</span>
-          <input
-            type="number"
-            dir="ltr"
-            min={1}
-            max={MAX_TRIALS}
-            value={trials}
-            disabled={running}
-            onChange={(event) => setTrials(Number(event.target.value))}
-          />
-        </label>
+        <NumberField
+          label={t("tune.trials")}
+          value={trials}
+          min={1}
+          max={MAX_TRIALS}
+          disabled={running}
+          onChange={(value) => setTrials(value ?? 0)}
+        />
       </div>
       <p className="muted">{t("tune.rules")}</p>
       <div className="actions">
@@ -140,6 +134,7 @@ export function TunePanel({ report, format }: Props) {
                         onClick={() =>
                           void act(async () => {
                             const saved = await applyTune(trial.name);
+                            notifyProfilesChanged();
                             return t("tune.applied", { v: saved.version });
                           })
                         }

@@ -349,3 +349,8 @@ html[lang="ar"] .unavailable {
   font-family: var(--font-ar);
   letter-spacing: 0;
 }
+
+input.invalid {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 18%, transparent);
+}

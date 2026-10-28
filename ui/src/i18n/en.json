@@ -20,7 +20,10 @@
     "power": "Power draw",
     "cpu": "CPU",
     "ram": "RAM",
-    "of": "of"
+    "of": "of",
+    "generating": "Generating now",
+    "idle_last": "Idle — last request average",
+    "idle_none": "Idle — no requests yet"
   },
   "units": {
     "tok_s": "tok/s",

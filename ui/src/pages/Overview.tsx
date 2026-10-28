@@ -32,6 +32,14 @@ function temperatureTone(temp: number): Tone {
   return "neutral";
 }
 
+/** أثناء التوليد: السرعة الحية؛ وفي الخمول: متوسط آخر طلب بدل صفر يبدو كعطل. */
+function generationTile(server: Sample["server"], t: (key: string) => string) {
+  if (server.status !== "ready") return { value: server.gen_tok_s, detail: undefined };
+  if ((server.slots_busy ?? 0) > 0) return { value: server.gen_tok_s, detail: t("kpi.generating") };
+  const last = server.last_gen_tok_s ?? null;
+  return { value: last ?? 0, detail: last === null ? t("kpi.idle_none") : t("kpi.idle_last") };
+}
+
 /** صفحة النظرة العامة: مربعات الأرقام والرسوم الحية وبطاقة الخادم. */
 export function Overview({ samples, latest, digits, snapshot = null }: Props) {
   const { t } = useTranslation();
@@ -50,6 +58,7 @@ export function Overview({ samples, latest, digits, snapshot = null }: Props) {
   if (!latest) return null;
   const { gpu, host, server } = latest;
   const gb = (mb: number) => format(mb / MB_PER_GB, 1);
+  const generation = generationTile(server, t);
   const ofTotal = (used: string, total: string) => `${used} ${t("kpi.of")} ${total}`;
 
   return (
@@ -64,8 +73,9 @@ export function Overview({ samples, latest, digits, snapshot = null }: Props) {
         <KpiTile
           id="gen_tok_s"
           label={t("kpi.gen_tok_s")}
-          value={server.gen_tok_s === null ? null : format(server.gen_tok_s, 1)}
+          value={generation.value === null ? null : format(generation.value, 1)}
           unit={t("units.tok_s")}
+          detail={generation.detail}
         />
         <KpiTile
           id="vram"

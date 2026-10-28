@@ -117,6 +117,8 @@ class ServerReading:
     prompt_tok_s_avg: float | None
     n_tokens_max: int | None
     metrics_enabled: bool
+    # متوسط سرعة التوليد للطلب الجاري أو الأخير؛ يبقى معروضًا حين يصبح الخادم خاملًا
+    last_gen_tok_s: float | None = None
 
 
 @dataclass(frozen=True)

@@ -98,3 +98,17 @@ test("generation speed tile formats value", () => {
   renderOverview(sample());
   expect(screen.getByTestId("kpi-gen_tok_s")).toHaveTextContent("41.3");
 });
+
+test("idle server shows last request average instead of zero", () => {
+  const idle = sample();
+  idle.server = { ...idle.server, slots_busy: 0, gen_tok_s: 0, last_gen_tok_s: 44.6 };
+  renderOverview(idle);
+  const tile = screen.getByTestId("kpi-gen_tok_s");
+  expect(tile).toHaveTextContent("44.6");
+  expect(tile).toHaveTextContent(ar.kpi.idle_last);
+});
+
+test("busy server shows live speed with generating label", () => {
+  renderOverview(sample());
+  expect(screen.getByTestId("kpi-gen_tok_s")).toHaveTextContent(ar.kpi.generating);
+});

@@ -15,6 +15,7 @@ class FakeServer:
         self.health_code = 200
         self.metrics_code = 501
         self.n_decoded = 0
+        self.idle = False
         self.calls: dict[str, int] = {}
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -36,7 +37,7 @@ class FakeServer:
                         "id": 0,
                         "id_task": 1,
                         "n_ctx": 16384,
-                        "is_processing": True,
+                        "is_processing": not self.idle,
                         "next_token": {"n_decoded": self.n_decoded},
                     }
                 ],
@@ -95,3 +96,17 @@ async def test_probe_caches_props_until_restart():
     server.health_code = 200
     await probe.read()
     assert server.calls["/props"] == 2
+
+
+async def test_probe_reports_last_request_rate_when_idle():
+    server, clock = FakeServer(), [0.0]
+    probe = make_probe(server, clock)
+    server.n_decoded = 0
+    await probe.read()
+    clock[0], server.n_decoded = 1.0, 44
+    await probe.read()
+    clock[0] = 2.0
+    server.idle = True
+    reading = await probe.read()
+    assert reading.slots_busy == 0
+    assert reading.last_gen_tok_s == 44.0

@@ -51,9 +51,10 @@ test("start sends the pinned profile version", async () => {
   vi.stubGlobal("fetch", fetchMock);
   render(<ServerControls snapshot={snapshot("stopped")} profile={profile} />);
   await userEvent.click(screen.getByRole("button", { name: ar.control.start }));
-  const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-  expect(url).toBe("/api/servers/start");
-  expect(JSON.parse(init.body as string)).toEqual({ id: "bonsai2-27b", version: 2 });
+  const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
+  const start = calls.find(([url]) => url === "/api/servers/start");
+  expect(start).toBeDefined();
+  expect(JSON.parse(start![1].body as string)).toEqual({ id: "bonsai2-27b", version: 2 });
 });
 
 test("stop button is disabled while loading", () => {

@@ -46,6 +46,7 @@ export interface Server {
   prompt_tok_s_avg: number | null;
   n_tokens_max: number | null;
   metrics_enabled: boolean;
+  last_gen_tok_s?: number | null;
 }
 
 export interface Sample {
