@@ -63,3 +63,64 @@ def test_cases_beyond_context_are_excluded():
     kept, skipped = cases_for(16384, DEFAULT_CASES)
     assert kept == [BenchCase(512, 256), BenchCase(4096, 256)]
     assert skipped == [BenchCase(16384, 256)]
+
+
+LONG_CASE = BenchCase(4096, 256)
+
+
+def _run(fp, gen_values, case=LONG_CASE, status="completed"):
+    from llmperf.domain.bench import BenchRun, CaseResult, IterationMetrics
+
+    iterations = [IterationMetrics(800.0, 5000.0, value) for value in gen_values]
+    return BenchRun(
+        id=1,
+        created_at=0.0,
+        label="x",
+        target_url="u",
+        profile_id="p",
+        profile_version=1,
+        fingerprint=fp,
+        cases=[CaseResult.from_iterations(case, iterations)],
+        skipped=[],
+        temp_start_c=40,
+        temp_end_c=60,
+        throttle_seen=[],
+        status=status,
+    )
+
+
+def test_compare_runs_gives_verdict_per_metric():
+    from llmperf.domain.bench import compare_runs
+
+    before = _run(FP, [40.0, 40.5, 41.0, 40.2, 40.8])
+    after = _run(
+        EnvFingerprint(**{**FP.__dict__, "profile_hash": "new"}), [46.0, 46.5, 47.0, 46.2, 46.8]
+    )
+    comparison = compare_runs(before, after)
+    assert comparison.mismatches == []
+    assert comparison.cases[0].gen_tps == "improved"
+    assert comparison.cases[0].ttft_ms == "no_difference"
+    assert comparison.valid is True
+
+
+def test_compare_flags_environment_mismatch_as_invalid():
+    from llmperf.domain.bench import compare_runs
+
+    other = EnvFingerprint(**{**FP.__dict__, "ram_mhz": "6000"})
+    comparison = compare_runs(_run(FP, [40.0]), _run(other, [48.0]))
+    assert comparison.mismatches == ["ram_mhz"]
+    assert comparison.valid is False
+
+
+def test_compare_only_matches_common_cases():
+    from llmperf.domain.bench import compare_runs
+
+    a = _run(FP, [40.0], case=BenchCase(512, 256))
+    b = _run(FP, [41.0], case=BenchCase(4096, 256))
+    assert compare_runs(a, b).cases == []
+
+
+def test_compare_with_incomplete_run_is_invalid():
+    from llmperf.domain.bench import compare_runs
+
+    assert compare_runs(_run(FP, [40.0]), _run(FP, [41.0], status="cancelled")).valid is False

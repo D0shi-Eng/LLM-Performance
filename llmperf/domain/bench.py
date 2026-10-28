@@ -143,3 +143,40 @@ def _percentile(ordered: Sequence[float], fraction: float) -> float:
     lower = int(position)
     upper = min(lower + 1, len(ordered) - 1)
     return ordered[lower] + (position - lower) * (ordered[upper] - ordered[lower])
+
+
+@dataclass(frozen=True)
+class CaseComparison:
+    case: BenchCase
+    ttft_ms: Verdict
+    prompt_tps: Verdict
+    gen_tps: Verdict
+    before: CaseResult
+    after: CaseResult
+
+
+@dataclass(frozen=True)
+class Comparison:
+    mismatches: list[str]
+    cases: list[CaseComparison]
+    valid: bool
+
+
+def compare_runs(before: BenchRun, after: BenchRun) -> Comparison:
+    """مقارنة صالحة فقط إذا اكتمل القياسان وتطابقت بيئتاهما عدا الإعداد المقصود."""
+    mismatches = fingerprint_mismatches(before.fingerprint, after.fingerprint)
+    after_by_case = {result.case: result for result in after.cases}
+    cases = [
+        CaseComparison(
+            case=result.case,
+            ttft_ms=verdict(result.ttft_ms, other.ttft_ms, higher_is_better=False),
+            prompt_tps=verdict(result.prompt_tps, other.prompt_tps, higher_is_better=True),
+            gen_tps=verdict(result.gen_tps, other.gen_tps, higher_is_better=True),
+            before=result,
+            after=other,
+        )
+        for result in before.cases
+        if (other := after_by_case.get(result.case)) is not None
+    ]
+    complete = before.status == "completed" and after.status == "completed"
+    return Comparison(mismatches, cases, valid=complete and not mismatches and bool(cases))
