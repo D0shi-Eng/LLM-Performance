@@ -213,7 +213,10 @@
     "bench_server_unreachable": "The server could not be reached during the benchmark.",
     "bench_no_timings": "The server returned no timing data.",
     "bench_server_error": "The server returned an error ({{status}}).",
-    "bench_tokenize_failed": "Could not prepare the prompt via /tokenize."
+    "bench_tokenize_failed": "Could not prepare the prompt via /tokenize.",
+    "tune_busy": "Tuning is already running.",
+    "tune_not_measured": "A candidate that was not measured cannot be applied.",
+    "tune_invalid_request": "Invalid tuning request (candidates between 1 and {{max_trials}})."
   },
   "lab": {
     "title": "Performance lab",
@@ -263,5 +266,30 @@
     "range": "median {{median}} (p10–p90: {{p10}}–{{p90}})",
     "skipped": "Cases skipped because they exceed the context: {{cases}}",
     "ttft_note": "Server-side prompt processing time, not network latency."
+  },
+  "tune": {
+    "title": "Auto-tuning",
+    "profile": "Profile",
+    "trials": "Candidates",
+    "run": "Start tuning",
+    "cancel": "Cancel tuning",
+    "rules": "Each candidate changes one thing from the current setup: micro-batch size (-ub), then KV q8_0, then double context. Every candidate is really started and measured (4096 prompt → 128 generated × 3), then stopped. Requires no other llama server running. About 40 s per candidate.",
+    "candidate": "Candidate",
+    "estimate": "Estimate (MB)",
+    "vram": "Actual (MB)",
+    "status": {
+      "measured": "Measured",
+      "skipped_no_fit": "Does not fit",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "running": "Measuring candidate {{n}} of {{total}}…",
+    "recommended": "Recommended",
+    "keep_current": "No real improvement: the current setup is the best.",
+    "apply": "Apply as new version",
+    "applied": "Saved as version {{v}}. Start it from the Models page.",
+    "names": {
+      "baseline": "Current setup"
+    }
   }
 }

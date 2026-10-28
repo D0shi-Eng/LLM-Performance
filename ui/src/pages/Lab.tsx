@@ -4,19 +4,22 @@ import { useTranslation } from "react-i18next";
 import { BenchRunPanel } from "../components/BenchRunPanel";
 import { CompareView } from "../components/CompareView";
 import { RunsTable } from "../components/RunsTable";
+import { TunePanel } from "../components/TunePanel";
 import { useFormat } from "../hooks/useFormat";
 import { type BenchProgress, type Comparison, compareRuns, listRuns, type BenchRun } from "../lib/bench";
 import { errorOf, type ServerSnapshot } from "../lib/control";
 import type { Digits } from "../lib/format";
+import type { TuneReport } from "../lib/tune";
 
 interface Props {
   digits: Digits;
   progress: BenchProgress | null;
   snapshot: ServerSnapshot | null;
+  tune: TuneReport | null;
 }
 
 /** المختبر: قياس جديد، سجل النتائج، ومقارنة قياسين بحكم صادق. */
-export function Lab({ digits, progress, snapshot }: Props) {
+export function Lab({ digits, progress, snapshot, tune }: Props) {
   const { t } = useTranslation();
   const format = useFormat(digits);
   const [runs, setRuns] = useState<BenchRun[]>([]);
@@ -60,7 +63,10 @@ export function Lab({ digits, progress, snapshot }: Props) {
 
   return (
     <div className="page page-lab">
-      <BenchRunPanel progress={progress} snapshot={snapshot} />
+      <div className="lab-top">
+        <BenchRunPanel progress={progress} snapshot={snapshot} />
+        <TunePanel report={tune} format={format} />
+      </div>
       <section className="card" aria-labelledby="runs-title">
         <header className="card-header">
           <h2 id="runs-title">{t("lab.results")}</h2>

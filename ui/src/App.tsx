@@ -53,7 +53,7 @@ export function App() {
             <Overview samples={live.samples} latest={live.latest} digits={digits} snapshot={live.server} />
           ) : null}
           {page === "models" ? <Models digits={digits} snapshot={live.server} /> : null}
-          {page === "lab" ? <Lab digits={digits} progress={live.bench} snapshot={live.server} /> : null}
+          {page === "lab" ? <Lab digits={digits} progress={live.bench} snapshot={live.server} tune={live.tune} /> : null}
           {page === "logs" ? <Logs lines={live.logs} digits={digits} /> : null}
           {page === "settings" ? <Settings onDigits={setDigits} /> : null}
         </main>

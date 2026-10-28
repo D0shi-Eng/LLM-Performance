@@ -963,3 +963,35 @@ button:disabled {
   background: var(--surface-2);
   color: var(--text-muted);
 }
+
+.lab-top {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+
+.row-recommended td {
+  background: color-mix(in srgb, var(--ok) 8%, transparent);
+}
+
+.pill-trial-measured {
+  background: color-mix(in srgb, var(--ok) 15%, transparent);
+  color: var(--ok);
+}
+
+.pill-trial-skipped_no_fit,
+.pill-trial-cancelled {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.pill-trial-failed {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+
+.data-table td .pill,
+.data-table td .chip {
+  margin-inline-start: 6px;
+}

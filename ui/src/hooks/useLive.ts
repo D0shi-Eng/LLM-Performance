@@ -4,6 +4,7 @@ import { apiFetch } from "../lib/api";
 import type { BenchProgress } from "../lib/bench";
 import type { ServerSnapshot, ThermalAlert } from "../lib/control";
 import { connectTelemetry, type ConnectionStatus, type Sample } from "../lib/telemetry";
+import { type TuneReport, tuneStatus } from "../lib/tune";
 import { getToken } from "../lib/token";
 
 export const WINDOW_SIZE = 300;
@@ -17,6 +18,7 @@ export interface LiveState {
   logs: string[];
   alert: ThermalAlert | null;
   bench: BenchProgress | null;
+  tune: TuneReport | null;
 }
 
 const capped = <T,>(items: T[], item: T, size: number) => [...items, item].slice(-size);
@@ -29,6 +31,7 @@ export function useLive(): LiveState {
   const [logs, setLogs] = useState<string[]>([]);
   const [alert, setAlert] = useState<ThermalAlert | null>(null);
   const [bench, setBench] = useState<BenchProgress | null>(null);
+  const [tune, setTune] = useState<TuneReport | null>(null);
 
   useEffect(() => {
     let dispose: (() => void) | undefined;
@@ -38,6 +41,7 @@ export function useLive(): LiveState {
       if (type === "server.state") setServer(data as ServerSnapshot);
       else if (type === "server.log") setLogs((current) => capped(current, String(data), LOG_CAPACITY));
       else if (type === "bench.progress") setBench(data as BenchProgress);
+      else if (type === "tune.report") setTune(data as TuneReport);
       else if (type === "thermal.alert") {
         const next = data as ThermalAlert;
         // عودة الحرارة للطبيعي تُخفي التنبيه
@@ -54,6 +58,10 @@ export function useLive(): LiveState {
       if (cancelled) return;
       setSamples((current) => [...(history ?? []), ...current].slice(-WINDOW_SIZE));
       if (Array.isArray(initialLogs?.lines)) setLogs(initialLogs.lines);
+      // تقرير الضبط الأخير يبقى ظاهرًا بعد إعادة فتح النافذة
+      tuneStatus()
+        .then((report) => report && !Array.isArray(report) && setTune(report))
+        .catch(() => undefined);
       const scheme = window.location.protocol === "https:" ? "wss" : "ws";
       dispose = connectTelemetry({
         url: `${scheme}://${window.location.host}/ws`,
@@ -71,5 +79,5 @@ export function useLive(): LiveState {
     };
   }, []);
 
-  return { samples, latest: samples.at(-1) ?? null, status, server, logs, alert, bench };
+  return { samples, latest: samples.at(-1) ?? null, status, server, logs, alert, bench, tune };
 }

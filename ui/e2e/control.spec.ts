@@ -79,3 +79,15 @@ test("lab runs two benchmarks and compares them", async ({ page }) => {
   await expect(page.locator("#compare-title")).toContainText("base-a");
   await expect(page.locator(".compare-metric")).toHaveCount(6);
 });
+
+test("auto-tuning measures candidates and keeps current when no real gain", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: "المختبر" }).click();
+  const panel = page.locator("section[aria-labelledby='tune-title']");
+  await panel.getByLabel("عدد المرشحين").fill("3");
+  await panel.getByRole("button", { name: "ابدأ الضبط" }).click();
+  await expect(panel.getByText("لا يوجد تحسن حقيقي")).toBeVisible({ timeout: 20_000 });
+  await expect(panel.locator(".pill-trial-measured")).toHaveCount(3);
+  await panel.getByRole("button", { name: "طبّق كنسخة جديدة" }).first().click();
+  await expect(panel.getByText("حُفظ كنسخة")).toBeVisible();
+});
