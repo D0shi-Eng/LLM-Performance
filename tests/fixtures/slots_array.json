@@ -1,0 +1,5 @@
+[
+  {"id": 0, "id_task": 7565, "n_ctx": 16384, "speculative": false, "is_processing": true,
+   "params": {"temperature": 1.0},
+   "next_token": [{"has_next_token": true, "has_new_line": true, "n_remain": 2923, "n_decoded": 1173}]}
+]

@@ -7,6 +7,7 @@ import csv
 import logging
 from collections import deque
 from collections.abc import Awaitable, Callable
+from dataclasses import replace
 from typing import TextIO
 
 from llmperf.domain.ports import GpuSource, HostSource, ServerProbe
@@ -14,6 +15,7 @@ from llmperf.domain.telemetry import (
     GpuReading,
     HostReading,
     ServerReading,
+    ServerStatus,
     TelemetrySample,
     primary_bottleneck,
 )
@@ -126,7 +128,15 @@ class TelemetryHub:
         except Exception:
             if self._last_server is None:
                 raise
-            _log.exception("Server probe failed; reusing previous reading")
+            # لا نعرض بيانات قديمة على أنها حية: الحالة "خطأ" والقيم الحية فارغة
+            _log.exception("Server probe failed")
+            return replace(
+                self._last_server,
+                status=ServerStatus.ERROR,
+                gen_tok_s=None,
+                slots_busy=None,
+                prompt_tok_s_avg=None,
+            )
         return self._last_server
 
     def _publish(self, sample: TelemetrySample) -> None:

@@ -57,7 +57,12 @@ class LlamaHttp:
         payload = await self._get_json("/slots")
         if not isinstance(payload, list):
             return None
-        return [_to_slot(item) for item in payload if isinstance(item, dict)]
+        try:
+            return [_to_slot(item) for item in payload if isinstance(item, dict)]
+        except (AttributeError, TypeError, ValueError) as exc:
+            # شكل غير متوقع من نسخة أخرى من الخادم: "غير متاح" أصدق من رقم خاطئ
+            _log.warning("Unrecognized /slots payload: %s", exc)
+            return None
 
     async def metrics(self) -> dict[str, float] | None:
         response = await self._get_ok("/metrics")
@@ -89,6 +94,9 @@ class LlamaHttp:
 
 def _to_slot(item: dict[str, Any]) -> SlotInfo:
     next_token = item.get("next_token") or {}
+    # بعض نسخ llama.cpp (مثل b10683) ترجعه قائمة بعنصر واحد بدل كائن
+    if isinstance(next_token, list):
+        next_token = next_token[0] if next_token else {}
     return SlotInfo(
         id=int(item.get("id", 0)),
         id_task=int(item.get("id_task", -1)),

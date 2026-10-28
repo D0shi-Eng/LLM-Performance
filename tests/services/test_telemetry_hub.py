@@ -150,3 +150,25 @@ async def test_run_calls_sleep_with_interval():
         await hub.run(interval_s=1.0, sleep=fake_sleep)
     assert calls == [1.0, 1.0, 1.0]
     assert len(hub.history(1e9)) == 3
+
+
+class FlakyProbe:
+    def __init__(self):
+        self.fail = False
+
+    async def read(self):
+        if self.fail:
+            raise RuntimeError("probe exploded")
+        return server(ServerStatus.READY)
+
+
+async def test_failing_probe_marks_server_error_instead_of_stale_data():
+    clock = [0.0]
+    probe = FlakyProbe()
+    hub = make_hub(clock, probe=probe)
+    await hub.tick()
+    probe.fail = True
+    sample = await hub.tick()
+    assert sample.server.status == ServerStatus.ERROR
+    assert sample.server.gen_tok_s is None
+    assert sample.server.base_url == "http://127.0.0.1:8080"

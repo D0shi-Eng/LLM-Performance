@@ -64,3 +64,16 @@ async def test_only_get_requests_are_sent():
     await http.metrics()
     await http.slots()
     assert set(methods) == {"GET"}
+
+
+async def test_slots_parses_array_shaped_next_token():
+    # شكل الرد الفعلي لنسخة b10683-d8f26eec7 على هذا الجهاز (2026-10-28)
+    body = (FIXTURES / "slots_array.json").read_text(encoding="utf-8")
+    http = make_http(lambda request: httpx.Response(200, text=body))
+    slots = await http.slots()
+    assert (slots[0].n_decoded, slots[0].is_processing) == (1173, True)
+
+
+async def test_slots_malformed_payload_returns_none():
+    http = make_http(lambda request: httpx.Response(200, json=[{"next_token": "weird"}]))
+    assert await http.slots() is None
