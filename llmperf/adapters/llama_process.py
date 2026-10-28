@@ -9,22 +9,14 @@ from __future__ import annotations
 import subprocess
 import threading
 from collections.abc import Callable, Sequence
-from typing import Protocol
 
 import win32api
 import win32con
 import win32job
 
+from llmperf.domain.ports import ManagedProcess
+
 LogSink = Callable[[str], None]
-
-
-class ManagedProcess(Protocol):
-    @property
-    def pid(self) -> int: ...
-
-    def poll(self) -> int | None: ...
-
-    def terminate_and_wait(self, timeout_s: float) -> int | None: ...
 
 
 class _PopenProcess:

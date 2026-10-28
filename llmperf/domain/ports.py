@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from typing import Protocol
 
-from llmperf.domain.telemetry import GpuReading, HostReading, ServerReading
+from llmperf.domain.telemetry import GpuReading, HostReading, Ownership, ServerReading
 
 
 class GpuSource(Protocol):
@@ -19,3 +20,26 @@ class HostSource(Protocol):
 
 class ServerProbe(Protocol):
     async def read(self) -> ServerReading: ...
+
+
+class ManagedProcess(Protocol):
+    """عملية خادم شغّلتها الأداة."""
+
+    @property
+    def pid(self) -> int: ...
+
+    def poll(self) -> int | None: ...
+
+    def terminate_and_wait(self, timeout_s: float) -> int | None: ...
+
+
+class ProcessLauncher(Protocol):
+    def launch(self, argv: Sequence[str], log_sink: Callable[[str], None]) -> ManagedProcess: ...
+
+
+class ProbeTarget(Protocol):
+    """توجيه المراقبة إلى الخادم المملوك ثم إعادتها للخارجي."""
+
+    def target(self, url: str, ownership: Ownership) -> None: ...
+
+    def reset(self) -> None: ...
