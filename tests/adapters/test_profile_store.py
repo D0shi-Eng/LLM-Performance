@@ -12,8 +12,9 @@ def model(tmp_path):
 
 
 def make_profile(model, profile_id="bonsai2-27b"):
-    return parse_command(["llama-server.exe", "-m", str(model), "-c", "16384",
-                          "--alias", "bonsai"], profile_id)
+    return parse_command(
+        ["llama-server.exe", "-m", str(model), "-c", "16384", "--alias", "bonsai"], profile_id
+    )
 
 
 def test_versions_accumulate_without_deleting(tmp_path, model):
