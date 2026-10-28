@@ -112,7 +112,7 @@ class ServerSupervisor:
 
     async def start(self, profile: ModelProfile) -> SupervisorSnapshot:
         async with self._lock:
-            self._check_gates(profile)
+            self.preflight(profile)
             self._profile = profile
             self._set(SupervisorState.STARTING)
             self._process = self._deps.launcher.launch(build_argv(profile), self._deps.logs.append)
@@ -132,7 +132,8 @@ class ServerSupervisor:
             self._set(SupervisorState.STOPPED)
             return self._snapshot
 
-    def _check_gates(self, profile: ModelProfile) -> None:
+    def preflight(self, profile: ModelProfile) -> None:
+        """البوابات الخمس؛ ترفع StartRefused دون أن تشغّل شيئًا."""
         deps = self._deps
         if self._snapshot.state in _ACTIVE:
             raise StartRefused("server.already_running", id=self._snapshot.profile_id)

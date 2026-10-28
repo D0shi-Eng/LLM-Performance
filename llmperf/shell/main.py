@@ -42,9 +42,11 @@ def launch(options: Options, token: str) -> None:
     # استيراد متأخر: الاختبارات لا تحتاج تحميل uvicorn و pywebview
     from llmperf.shell.composition import build_app
     from llmperf.shell.server import BackgroundServer, find_free_port
+    from llmperf.shell.tray_holder import TrayHolder
 
     port = options.port or find_free_port()
-    server = BackgroundServer(build_app(options.fake, token, port), port)
+    tray = TrayHolder()
+    server = BackgroundServer(build_app(options.fake, token, port, tray), port)
     server.start()
     try:
         if options.headless:
@@ -53,7 +55,7 @@ def launch(options: Options, token: str) -> None:
         else:
             from llmperf.shell.window import run_window
 
-            run_window(f"http://127.0.0.1:{port}/", token)
+            run_window(f"http://127.0.0.1:{port}/", token, tray)
     finally:
         server.stop()
 

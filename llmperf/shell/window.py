@@ -9,6 +9,8 @@ import pystray
 import webview
 from PIL import Image, ImageDraw
 
+from llmperf.shell.tray_holder import TrayHolder
+
 WINDOW_TITLE = "LLM Performance Studio"
 
 
@@ -47,12 +49,14 @@ def _start_tray(on_open: Callable[[], None], on_quit: Callable[[], None]) -> pys
     return icon
 
 
-def run_window(url: str, token: str) -> None:
+def run_window(url: str, token: str, tray: TrayHolder) -> None:
     """يفتح النافذة ويحجب حتى تُغلق؛ إغلاق النافذة أو "خروج" من الأيقونة ينهي التطبيق."""
     window = webview.create_window(
         WINDOW_TITLE, url, js_api=JsApi(token), width=1280, height=800, min_size=(960, 640)
     )
     icon = _start_tray(on_open=window.show, on_quit=window.destroy)
+    # المُشعِر الحراري يرسل تنبيهاته عبر هذه الأيقونة
+    tray.icon = icon
     try:
         webview.start()
     finally:

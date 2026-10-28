@@ -1,0 +1,26 @@
+"""كل ما تحتاجه طبقة الـAPI من الخدمات، مُجمّعًا في مكان واحد يبنيه جذر التركيب."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from llmperf.adapters.profile_store import ProfileStore
+from llmperf.adapters.settings_store import SettingsStore
+from llmperf.services.fit_service import FitService
+from llmperf.services.log_buffer import LogBuffer
+from llmperf.services.profile_importer import ProfileImporter
+from llmperf.services.server_supervisor import ServerSupervisor
+from llmperf.services.telemetry_hub import TelemetryHub
+from llmperf.services.thermal_guard import ThermalGuard
+
+
+@dataclass(frozen=True)
+class ApiContext:
+    hub: TelemetryHub
+    settings: SettingsStore
+    profiles: ProfileStore
+    supervisor: ServerSupervisor
+    logs: LogBuffer
+    thermal: ThermalGuard
+    fits: FitService
+    importer: ProfileImporter

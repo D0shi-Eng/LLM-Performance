@@ -1,34 +1,7 @@
 import pytest
-from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from llmperf.adapters.settings_store import SettingsStore
-from llmperf.api.app import create_app
-from tests.services.test_telemetry_hub import make_hub
-
-TOKEN = "test-token"
-PORT = 8765
-HEADERS = {"X-LLMPerf-Token": TOKEN, "Host": f"127.0.0.1:{PORT}"}
-
-
-class Env:
-    def __init__(self, tmp_path):
-        self.clock = [0.0]
-        self.hub = make_hub(self.clock)
-        self.app = create_app(
-            self.hub,
-            SettingsStore(tmp_path / "s.json"),
-            TOKEN,
-            PORT,
-            static_dir=None,
-            run_hub=False,
-        )
-        self.client = TestClient(self.app, base_url=f"http://127.0.0.1:{PORT}")
-
-
-@pytest.fixture
-def env(tmp_path):
-    return Env(tmp_path)
+from tests.api.conftest import HEADERS, PORT, TOKEN
 
 
 def test_api_requires_token(env):
@@ -106,6 +79,7 @@ async def test_ws_sends_latest_sample_after_auth(env):
     with env.client.websocket_connect("/ws", headers={"Host": f"127.0.0.1:{PORT}"}) as ws:
         ws.send_json({"type": "auth", "token": TOKEN})
         assert ws.receive_json() == {"type": "auth.ok"}
+        assert ws.receive_json()["type"] == "server.state"
         message = ws.receive_json()
     assert message["type"] == "telemetry.sample"
     assert message["data"]["server"]["status"] == "ready"

@@ -1,0 +1,67 @@
+"""سياق API كامل بتبعيات وهمية: لا عمليات حقيقية ولا كرت شاشة."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from llmperf.adapters.process_scan import RunningServer
+from llmperf.adapters.profile_store import ProfileStore
+from llmperf.adapters.settings_store import SettingsStore
+from llmperf.api.app import create_app
+from llmperf.api.context import ApiContext
+from llmperf.domain.profile import parse_command
+from llmperf.services.fit_service import FitService
+from llmperf.services.profile_importer import ProfileImporter
+from llmperf.services.thermal_guard import ThermalGuard
+from tests.domain.test_vram import HYBRID_META
+from tests.services.test_server_supervisor import World
+from tests.services.test_telemetry_hub import make_hub
+
+TOKEN = "test-token"
+PORT = 8765
+HOST = f"127.0.0.1:{PORT}"
+HEADERS = {"X-LLMPerf-Token": TOKEN, "Host": HOST}
+
+
+class NullNotifier:
+    def notify(self, key, **params):
+        pass
+
+
+class Env:
+    def __init__(self, tmp_path):
+        self.model = tmp_path / "model.gguf"
+        self.model.write_bytes(b"GGUF" + b"\0" * 1024)
+        self.world = World()
+        self.clock = [0.0]
+        self.hub = make_hub(self.clock)
+        self.settings = SettingsStore(tmp_path / "settings.json")
+        self.profiles = ProfileStore(tmp_path / "profiles")
+        self.running: list[RunningServer] = []
+        supervisor = self.world.supervisor()
+        self.context = ApiContext(
+            hub=self.hub,
+            settings=self.settings,
+            profiles=self.profiles,
+            supervisor=supervisor,
+            logs=self.world.logs,
+            thermal=ThermalGuard(lambda: (75, 80), supervisor, NullNotifier(), _no_jobs),
+            fits=FitService(
+                read_metadata=lambda path: HYBRID_META, gpu_totals=lambda: (16311, 300)
+            ),
+            importer=ProfileImporter(self.profiles, lambda exclude: list(self.running)),
+        )
+        self.app = create_app(self.context, TOKEN, PORT, static_dir=None, run_background=False)
+        self.client = TestClient(self.app, base_url=f"http://{HOST}")
+
+    def seed_profile(self, profile_id="bonsai2-27b"):
+        argv = ["llama-server.exe", "-m", str(self.model), "--port", "8090", "-c", "16384"]
+        return self.profiles.save_new_version(parse_command(argv, profile_id))
+
+
+async def _no_jobs():
+    pass
+
+
+@pytest.fixture
+def env(tmp_path):
+    return Env(tmp_path)
