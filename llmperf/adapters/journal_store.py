@@ -31,6 +31,7 @@ class JournalStore:
         after: TweakValue,
         status: str,
         error: str | None = None,
+        batch: str | None = None,
     ) -> Change:
         with self._lock:
             changes = self._load()
@@ -43,6 +44,7 @@ class JournalStore:
                 at=self._now(),
                 status=status,  # type: ignore[arg-type]
                 error=error,
+                batch=batch,
             )
             self._write_line({"change": asdict(change)})
             return change

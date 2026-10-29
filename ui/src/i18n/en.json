@@ -261,7 +261,8 @@
     "capture_invalid_duration": "Duration must be between {{min}} and {{max}} seconds.",
     "capture_unavailable": "PresentMon is not available.",
     "capture_untrusted": "Refused: the PresentMon file is not signed by Intel.",
-    "capture_failed": "Could not start the capture: {{reason}}"
+    "capture_failed": "Could not start the capture: {{reason}}",
+    "preset_unknown": "Unknown preset."
   },
   "lab": {
     "title": "Performance lab",
@@ -402,9 +403,6 @@
       "check": "Check status",
       "testing_note": "Testing build: the helper runs from the project folder. The commercial build installs it under Program Files so no program can modify it."
     },
-    "system": {
-      "title": "System and GPU"
-    },
     "items": {
       "power_plan": {
         "title": "Power plan",
@@ -427,6 +425,57 @@
       },
       "process_priority": {
         "title": "Program priority"
+      },
+      "telemetry": {
+        "title": "Diagnostic data to Microsoft",
+        "desc": "Turning it off sets the policy to the minimum your edition allows."
+      },
+      "advertising_id": {
+        "title": "Advertising ID",
+        "desc": "Apps use it for personalized ads."
+      },
+      "tailored_experiences": {
+        "title": "Tailored experiences",
+        "desc": "Tips and offers based on your usage data."
+      },
+      "promoted_apps": {
+        "title": "Auto-install promoted apps",
+        "desc": "Windows installs suggested apps without asking."
+      },
+      "search_web_results": {
+        "title": "Web results in Start search",
+        "desc": "Turning it off keeps search local and faster."
+      },
+      "copilot": {
+        "title": "Copilot in Windows",
+        "desc": "User policy to turn off the built-in Copilot."
+      },
+      "widgets": {
+        "title": "Widgets and news",
+        "desc": "The news board runs in the background and uses memory."
+      },
+      "activity_history": {
+        "title": "Activity history",
+        "desc": "Saving the files and sites you open in activity history."
+      },
+      "game_capture": {
+        "title": "Background game recording",
+        "desc": "Xbox Game Bar's continuous recording costs frames; turn it off if unused."
+      },
+      "background_apps": {
+        "title": "Background apps",
+        "desc": "Store apps running while you don't use them."
+      },
+      "power_throttling": {
+        "title": "Power throttling",
+        "desc": "Windows slows programs it considers background; turning it off protects models and games. Needs a restart."
+      },
+      "visual_effects_performance": {
+        "title": "Visual effects for performance",
+        "desc": "Turns off animations and shadows to save graphics resources."
+      },
+      "service_startup": {
+        "title": "Windows service"
       }
     },
     "plans": {
@@ -480,7 +529,52 @@
         "reverted": "Undone"
       }
     },
-    "title": "Control center"
+    "title": "Control center",
+    "groups": {
+      "system": "System, GPU and performance",
+      "privacy": "Privacy and cleanup",
+      "privacy_desc": "Switch on = the feature works as in default Windows. Turn off what you don't need; every change can be undone."
+    },
+    "presets": {
+      "title": "One-click presets",
+      "changes": "{{count}} change(s)",
+      "apply": "Apply preset",
+      "already": "Fully applied",
+      "undo": "Undo preset",
+      "applied": "Applied {{count}} change(s), each verified; undo is one click.",
+      "needs_helper": "{{count}} item(s) need deep control and will be skipped now.",
+      "gaming": {
+        "title": "Gaming",
+        "desc": "High performance, Game Mode, no background recording, background apps or power throttling."
+      },
+      "ai": {
+        "title": "AI work",
+        "desc": "High performance without throttling, and higher priority for the model server."
+      },
+      "privacy": {
+        "title": "Privacy",
+        "desc": "Turns off diagnostics, ads, suggestions, Copilot, widgets and the tracking service."
+      }
+    },
+    "services": {
+      "title": "Windows services",
+      "desc": "A safe list only. Manual starts the service when needed instead of at every boot.",
+      "modes": {
+        "automatic": "Automatic",
+        "manual": "Manual",
+        "disabled": "Disabled"
+      },
+      "about": {
+        "DiagTrack": "Telemetry and diagnostic data upload",
+        "dmwappushservice": "WAP push routing used by telemetry",
+        "SysMain": "App preloading (Superfetch)",
+        "WSearch": "Search indexing",
+        "XblGameSave": "Xbox cloud game saves",
+        "MapsBroker": "Offline maps downloads",
+        "Fax": "Fax",
+        "RetailDemo": "Retail demo mode"
+      }
+    }
   },
   "games": {
     "list": {

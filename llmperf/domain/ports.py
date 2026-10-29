@@ -107,6 +107,7 @@ class ChangeJournal(Protocol):
         after: TweakValue,
         status: str,
         error: str | None = None,
+        batch: str | None = None,
     ) -> Change: ...
 
     def mark_reverted(self, change_id: int) -> None: ...

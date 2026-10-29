@@ -15,7 +15,7 @@ from llmperf.domain.games import EXE_NAME
 # None تعني "غير موجود": قيمة سجل محذوفة أو قاعدة غير مضبوطة؛ تُستخدم عند الاسترجاع فقط
 TweakValue = bool | int | str | None
 Kind = Literal["toggle", "choice", "range"]
-Category = Literal["power", "gpu", "gaming", "startup", "process"]
+Category = Literal["power", "gpu", "gaming", "startup", "process", "privacy", "services"]
 
 _GUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 _STARTUP_ENTRY = re.compile(r"^(user|machine):[^\\/\x00]{1,200}$")
@@ -23,6 +23,19 @@ _STARTUP_ENTRY = re.compile(r"^(user|machine):[^\\/\x00]{1,200}$")
 POWER_SAVER = "a1841308-3542-4d2b-b34f-5bbd0f7d6b6d"
 BALANCED = "381b4222-f694-41f0-9685-ff5bb260df2e"
 HIGH_PERFORMANCE = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
+
+# خدمات معروفة آمنة التعديل فقط؛ لا يُسمح بلمس أي خدمة أخرى عبر المساعد
+SERVICES = (
+    "DiagTrack",
+    "dmwappushservice",
+    "SysMain",
+    "WSearch",
+    "XblGameSave",
+    "MapsBroker",
+    "Fax",
+    "RetailDemo",
+)
+_SERVICE_NAME = re.compile(rf"^({'|'.join(SERVICES)})$")
 
 
 class TweakError(Exception):
@@ -52,6 +65,12 @@ class TweakSpec:
     @property
     def targeted(self) -> bool:
         return self.target_pattern is not None
+
+
+def _toggle(
+    tweak_id: str, category: Category, admin: bool = False, reboot: bool = False
+) -> TweakSpec:
+    return TweakSpec(tweak_id, "toggle", category, requires_admin=admin, requires_reboot=reboot)
 
 
 CATALOG: dict[str, TweakSpec] = {
@@ -85,6 +104,28 @@ CATALOG: dict[str, TweakSpec] = {
             choices=("normal", "above_normal", "high"),
             target_pattern=EXE_NAME,
         ),
+        TweakSpec(
+            "service_startup",
+            "choice",
+            "services",
+            requires_admin=True,
+            requires_reboot=True,
+            choices=("automatic", "manual", "disabled"),
+            target_pattern=_SERVICE_NAME,
+        ),
+        # إعدادات تشغيل/إيقاف بقيمة سجل واحدة؛ True = الميزة تعمل كما في ويندوز الافتراضي
+        _toggle("telemetry", "privacy", admin=True),
+        _toggle("advertising_id", "privacy"),
+        _toggle("tailored_experiences", "privacy"),
+        _toggle("promoted_apps", "privacy"),
+        _toggle("search_web_results", "privacy"),
+        _toggle("copilot", "privacy"),
+        _toggle("widgets", "privacy", admin=True),
+        _toggle("activity_history", "privacy", admin=True),
+        _toggle("game_capture", "gaming"),
+        _toggle("background_apps", "power"),
+        _toggle("power_throttling", "power", admin=True, reboot=True),
+        _toggle("visual_effects_performance", "power"),
     )
 }
 

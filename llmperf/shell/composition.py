@@ -55,6 +55,7 @@ from llmperf.services.fit_service import FitService, GpuTotals
 from llmperf.services.game_watcher import GameSettings, GameWatcher
 from llmperf.services.helper_service import HelperDeps, HelperService
 from llmperf.services.log_buffer import LogBuffer
+from llmperf.services.preset_service import PresetService
 from llmperf.services.profile_importer import ProfileImporter
 from llmperf.services.server_supervisor import ServerSupervisor, SupervisorDeps
 from llmperf.services.telemetry_hub import TelemetryHub
@@ -168,6 +169,7 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
         helper=helper,
         captures=captures,
         games=games,
+        presets=PresetService(tweaks),
     )
     return create_app(context, token, port, static_dir=ui_dist_dir(), on_shutdown=[client.aclose])
 

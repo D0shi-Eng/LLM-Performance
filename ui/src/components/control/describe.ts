@@ -12,6 +12,7 @@ export function describeValue(t: TFunction, tweak: string, value: TweakValue): s
     return name ? t(`center.plans.${name}`) : String(value);
   }
   if (tweak === "process_priority") return t(`center.priority.levels.${value}`);
+  if (tweak === "service_startup") return t(`center.services.modes.${value}`);
   return String(value);
 }
 

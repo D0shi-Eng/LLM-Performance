@@ -25,6 +25,7 @@ export interface Change {
   status: "applied" | "failed" | "reverted";
   reverted_at: number | null;
   error: string | null;
+  batch: string | null;
 }
 
 export interface HelperStatus {

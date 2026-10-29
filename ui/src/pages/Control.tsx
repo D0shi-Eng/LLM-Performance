@@ -3,10 +3,13 @@ import { useTranslation } from "react-i18next";
 
 import { ChangeHistory } from "../components/control/ChangeHistory";
 import { HelperCard } from "../components/control/HelperCard";
+import { PresetsCard } from "../components/control/PresetsCard";
 import { PriorityRules } from "../components/control/PriorityRules";
+import { ServicesCard } from "../components/control/ServicesCard";
 import { StartupApps } from "../components/control/StartupApps";
 import { SystemTweaks } from "../components/control/SystemTweaks";
 import { useControl } from "../hooks/useControl";
+import { activeBatches, applyPreset, revertPreset } from "../lib/presets";
 import {
   applyTweak,
   createRestorePoint,
@@ -48,6 +51,19 @@ export function Control() {
           {t(control.notice.key, control.notice.params)}
         </p>
       ) : null}
+      <PresetsCard
+        presets={control.presets}
+        active={activeBatches(control.history)}
+        helperRunning={helperRunning}
+        busy={control.busy}
+        onApply={(id) =>
+          void control.run(async () => {
+            const result = await applyPreset(id);
+            return { key: "center.presets.applied", params: { count: result.applied }, tone: "info" };
+          })
+        }
+        onUndo={(batch) => void control.run(() => revertPreset(batch))}
+      />
       <div className="control-grid">
         <HelperCard
           helper={control.helper}
@@ -56,7 +72,21 @@ export function Control() {
           onDisable={() => void control.run(disableHelper).then(recheckSoon)}
           onCheck={() => void control.refresh()}
         />
-        <SystemTweaks tweaks={control.tweaks} helperRunning={helperRunning} busy={control.busy} onApply={apply} />
+        <SystemTweaks
+          group="system"
+          tweaks={control.tweaks}
+          helperRunning={helperRunning}
+          busy={control.busy}
+          onApply={apply}
+        />
+        <SystemTweaks
+          group="privacy"
+          tweaks={control.tweaks}
+          helperRunning={helperRunning}
+          busy={control.busy}
+          onApply={apply}
+        />
+        <ServicesCard tweaks={control.tweaks} helperRunning={helperRunning} busy={control.busy} onApply={apply} />
         <StartupApps tweaks={control.tweaks} helperRunning={helperRunning} busy={control.busy} onApply={apply} />
         <PriorityRules tweaks={control.tweaks} helperRunning={helperRunning} busy={control.busy} onApply={apply} />
       </div>

@@ -1,4 +1,4 @@
-from llmperf.domain.tweaks import HIGH_PERFORMANCE
+from llmperf.domain.tweaks import CATALOG, HIGH_PERFORMANCE
 from tests.api.conftest import HEADERS
 
 
@@ -17,14 +17,7 @@ def enable_helper(env):
 def test_list_includes_every_catalog_entry_and_targets(env):
     items = env.client.get("/api/tweaks", headers=HEADERS).json()
     ids = {item["id"] for item in items}
-    assert ids == {
-        "power_plan",
-        "game_mode",
-        "hags",
-        "gpu_power_limit",
-        "startup_app",
-        "process_priority",
-    }
+    assert ids == set(CATALOG)
     startup = [i["target"] for i in items if i["id"] == "startup_app"]
     assert startup == ["user:Discord", "user:Steam", "machine:SecurityHealth"]
 

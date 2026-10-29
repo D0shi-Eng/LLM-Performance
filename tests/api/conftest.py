@@ -20,6 +20,7 @@ from llmperf.services.discovery_service import DiscoveryService
 from llmperf.services.fit_service import FitService
 from llmperf.services.game_watcher import GameSettings, GameWatcher
 from llmperf.services.log_buffer import LogBuffer
+from llmperf.services.preset_service import PresetService
 from llmperf.services.profile_importer import ProfileImporter
 from llmperf.services.thermal_guard import ThermalGuard
 from llmperf.services.tuner import Tuner, TunerDeps
@@ -101,6 +102,7 @@ class Env:
             tweaks=self.control.tweaks,
             helper=self.control.helper,
             captures=self.control.captures,
+            presets=PresetService(self.control.tweaks),
             games=GameWatcher(
                 supervisor,
                 self.profiles,

@@ -15,6 +15,7 @@ from llmperf.api import (
     routes_bench,
     routes_discovery,
     routes_games,
+    routes_presets,
     routes_profiles,
     routes_servers,
     routes_settings,
@@ -75,6 +76,7 @@ def create_app(
     routes_advisor.register(app, ctx)
     routes_tweaks.register(app, ctx)
     routes_games.register(app, ctx)
+    routes_presets.register(app, ctx)
     ws.register(app, ctx, token, port)
     if static_dir is not None and static_dir.is_dir():
         app.mount("/", StaticFiles(directory=static_dir, html=True), name="ui")

@@ -1,9 +1,9 @@
 import pytest
 
 from llmperf.adapters.journal_store import JournalStore
-from llmperf.adapters.windows.process_priority import ProcessPriorityDriver
-from llmperf.adapters.windows.startup_apps import RUN_PATH, StartupAppsDriver
-from llmperf.adapters.windows.toggles import GAME_MODE, HAGS, ToggleDriver
+from llmperf.adapters.windows.drivers import build_drivers
+from llmperf.adapters.windows.startup_apps import RUN_PATH
+from llmperf.adapters.windows.toggles import GAME_MODE
 from llmperf.dev.fake_helper import InProcessHelper
 from llmperf.dev.memory_registry import MemoryRegistry
 from llmperf.domain.tweaks import BALANCED, HIGH_PERFORMANCE, TweakError
@@ -42,14 +42,7 @@ class World:
         self.registry = MemoryRegistry({("HKCU", RUN_PATH): {"Discord": "discord.exe"}})
         self.plan = PlanDriver(plan_sticks)
         self.power = PowerDriver()
-        self.drivers = {
-            "power_plan": self.plan,
-            "game_mode": ToggleDriver(self.registry, GAME_MODE),
-            "hags": ToggleDriver(self.registry, HAGS),
-            "gpu_power_limit": self.power,
-            "startup_app": StartupAppsDriver(self.registry),
-            "process_priority": ProcessPriorityDriver(self.registry),
-        }
+        self.drivers = build_drivers(self.registry, gpu_power=self.power, power_plan=self.plan)
         self.helper = InProcessHelper(self.drivers)
         self.journal = JournalStore(tmp_path / "changes.jsonl")
         self.service = TweakService(self.drivers, self.journal, self.helper)

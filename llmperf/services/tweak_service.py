@@ -10,7 +10,13 @@ import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from llmperf.domain.changes import Change, reapply_targets, revert_order, revertable
+from llmperf.domain.changes import (
+    Change,
+    batch_order,
+    reapply_targets,
+    revert_order,
+    revertable,
+)
 from llmperf.domain.helper_protocol import HelperRequest
 from llmperf.domain.ports import (
     BoundedDriver,
@@ -71,7 +77,11 @@ class TweakService:
     def history(self) -> list[Change]:
         return self._journal.all()
 
-    def apply(self, tweak: str, target: str, value: TweakValue) -> Change:
+    def read(self, tweak: str, target: str) -> TweakValue:
+        spec_of(tweak)
+        return self._drivers[tweak].read(target)
+
+    def apply(self, tweak: str, target: str, value: TweakValue, batch: str | None = None) -> Change:
         spec = spec_of(tweak)
         validate(spec, target, value)
         driver = self._drivers[tweak]
@@ -81,13 +91,15 @@ class TweakService:
         try:
             self._write(spec, target, value)
         except TweakError as exc:
-            self._journal.append(tweak, target, before, value, "failed", exc.code)
+            self._journal.append(tweak, target, before, value, "failed", exc.code, batch)
             raise
         if driver.read(target) != value:
             self._restore_quietly(spec, target, before)
-            self._journal.append(tweak, target, before, value, "failed", "tweak.verify_failed")
+            self._journal.append(
+                tweak, target, before, value, "failed", "tweak.verify_failed", batch
+            )
             raise TweakError("tweak.verify_failed", tweak=tweak)
-        change = self._journal.append(tweak, target, before, value, "applied")
+        change = self._journal.append(tweak, target, before, value, "applied", batch=batch)
         _log.info("Applied %s[%s]: %r -> %r", tweak, target, before, value)
         return change
 
@@ -109,6 +121,22 @@ class TweakService:
             self.revert(change.id)
             reverted.append(change.id)
         return reverted
+
+    def revert_batch(self, batch: str) -> tuple[list[int], list[int]]:
+        """يتراجع عن دفعة نمط كاملة؛ ما غيّره المستخدم بعدها يُترك ويُبلّغ عنه بدل دهسه."""
+        reverted: list[int] = []
+        skipped: list[int] = []
+        for change in batch_order(self._journal.all(), batch):
+            try:
+                self.revert(change.id)
+                reverted.append(change.id)
+            except TweakError as exc:
+                if exc.code != "change.superseded":
+                    raise
+                skipped.append(change.id)
+        if not reverted and not skipped:
+            raise TweakError("change.not_found", batch=batch)
+        return reverted, skipped
 
     def reapply(self) -> int:
         """يعيد الإعدادات التي يمحوها إعادة تشغيل الجهاز (حد الطاقة) بعد جاهزية المساعد."""

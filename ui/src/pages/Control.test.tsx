@@ -53,6 +53,7 @@ const CHANGE: Change = {
   status: "applied",
   reverted_at: null,
   error: null,
+  batch: null,
 };
 
 function mockBackend(running: boolean) {
@@ -68,6 +69,7 @@ function mockBackend(running: boolean) {
         "/api/tweaks": TWEAKS,
         "/api/tweaks/history": [CHANGE],
         "/api/helper": { installed: running, running },
+        "/api/presets": [],
       };
       return new Response(JSON.stringify(bodies[path]));
     }),

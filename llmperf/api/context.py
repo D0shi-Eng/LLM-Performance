@@ -16,6 +16,7 @@ from llmperf.services.fit_service import FitService
 from llmperf.services.game_watcher import GameWatcher
 from llmperf.services.helper_service import HelperService
 from llmperf.services.log_buffer import LogBuffer
+from llmperf.services.preset_service import PresetService
 from llmperf.services.profile_importer import ProfileImporter
 from llmperf.services.server_supervisor import ServerSupervisor
 from llmperf.services.telemetry_hub import TelemetryHub
@@ -45,3 +46,4 @@ class ApiContext:
     helper: HelperService
     captures: CaptureService
     games: GameWatcher
+    presets: PresetService

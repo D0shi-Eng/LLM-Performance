@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { errorOf } from "../lib/control";
+import { fetchPresets, type Preset } from "../lib/presets";
 import { type Change, fetchHelper, fetchHistory, fetchTweaks, type HelperStatus, type TweakView } from "../lib/tweaks";
 
 export interface Notice {
@@ -12,6 +13,7 @@ export interface Notice {
 export interface ControlState {
   tweaks: TweakView[];
   history: Change[];
+  presets: Preset[];
   helper: HelperStatus | null;
   busy: boolean;
   notice: Notice | null;
@@ -28,16 +30,19 @@ function isNotice(value: unknown): value is Notice {
 export function useControl(): ControlState {
   const [tweaks, setTweaks] = useState<TweakView[]>([]);
   const [history, setHistory] = useState<Change[]>([]);
+  const [presets, setPresets] = useState<Preset[]>([]);
   const [helper, setHelper] = useState<HelperStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
   const refresh = useCallback(async () => {
-    const [items, changes, status] = await Promise.all([
+    const [items, changes, status, previews] = await Promise.all([
       fetchTweaks().catch(() => null),
       fetchHistory().catch(() => null),
       fetchHelper().catch(() => null),
+      fetchPresets().catch(() => null),
     ]);
+    if (Array.isArray(previews)) setPresets(previews);
     if (Array.isArray(items)) setTweaks(items);
     if (Array.isArray(changes)) setHistory(changes);
     if (status) setHelper(status);
@@ -66,5 +71,5 @@ export function useControl(): ControlState {
     [refresh],
   );
 
-  return { tweaks, history, helper, busy, notice, refresh, run };
+  return { tweaks, history, presets, helper, busy, notice, refresh, run };
 }

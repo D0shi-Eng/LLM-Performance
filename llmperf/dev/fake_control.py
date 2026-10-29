@@ -13,9 +13,9 @@ from pathlib import Path
 
 from llmperf.adapters.journal_store import JournalStore
 from llmperf.adapters.presentmon import read_frame_times
-from llmperf.adapters.windows.process_priority import ProcessPriorityDriver
-from llmperf.adapters.windows.startup_apps import APPROVED_PATH, RUN_PATH, StartupAppsDriver
-from llmperf.adapters.windows.toggles import GAME_MODE, HAGS, ToggleDriver
+from llmperf.adapters.windows.drivers import build_drivers
+from llmperf.adapters.windows.services import SERVICES_PATH
+from llmperf.adapters.windows.startup_apps import APPROVED_PATH, RUN_PATH
 from llmperf.dev.fake_helper import FakeHelperControl, InProcessHelper
 from llmperf.dev.memory_registry import MemoryRegistry
 from llmperf.domain.tweaks import BALANCED, TweakError, TweakValue
@@ -30,6 +30,16 @@ _STARTUP_SEED = {
     },
     ("HKLM", RUN_PATH): {"SecurityHealth": r"%windir%\system32\SecurityHealthSystray.exe"},
     ("HKCU", APPROVED_PATH): {"Steam": bytes([3]) + bytes(11)},
+    # خدمات وهمية بقيمها الافتراضية في ويندوز 11
+    **{
+        ("HKLM", rf"{SERVICES_PATH}\{name}"): {"Start": start}
+        for name, start in (
+            ("DiagTrack", 2),
+            ("dmwappushservice", 3),
+            ("SysMain", 2),
+            ("WSearch", 2),
+        )
+    },
 }
 
 
@@ -94,14 +104,7 @@ def fake_capture(folder: Path) -> Callable[[str, int], str]:
 
 def build_fake_control(journal_path: Path, captures_dir: Path | None = None) -> FakeControl:
     registry = MemoryRegistry(_STARTUP_SEED)
-    drivers = {
-        "power_plan": FakePlanDriver(),
-        "game_mode": ToggleDriver(registry, GAME_MODE),
-        "hags": ToggleDriver(registry, HAGS),
-        "gpu_power_limit": FakePowerDriver(),
-        "startup_app": StartupAppsDriver(registry),
-        "process_priority": ProcessPriorityDriver(registry),
-    }
+    drivers = build_drivers(registry, gpu_power=FakePowerDriver(), power_plan=FakePlanDriver())
     folder = captures_dir or journal_path.parent / "fake-captures"
     channel = InProcessHelper(drivers, capture=fake_capture(folder))
     task = FakeHelperControl(channel)

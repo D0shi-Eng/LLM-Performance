@@ -29,6 +29,8 @@ class Change:
     status: Status
     reverted_at: float | None = None
     error: str | None = None
+    # دفعة واحدة = تطبيق نمط كامل؛ يُتراجع عنها معًا
+    batch: str | None = None
 
     @property
     def key(self) -> tuple[str, str]:
@@ -53,6 +55,11 @@ def revertable(changes: Sequence[Change], change_id: int) -> Change:
 def revert_order(changes: Sequence[Change]) -> list[Change]:
     """كل التغييرات الفعالة من الأحدث للأقدم؛ تنفيذها بالترتيب يعيد الجهاز لحاله الأصلي."""
     return sorted((c for c in changes if c.status == "applied"), key=lambda c: c.id, reverse=True)
+
+
+def batch_order(changes: Sequence[Change], batch: str) -> list[Change]:
+    """تغييرات الدفعة الفعالة من الأحدث للأقدم."""
+    return [c for c in revert_order(changes) if c.batch == batch]
 
 
 def latest_active(changes: Sequence[Change]) -> list[Change]:

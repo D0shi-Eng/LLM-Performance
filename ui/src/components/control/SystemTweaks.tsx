@@ -5,26 +5,50 @@ import { PowerLimit } from "./PowerLimit";
 import { Switch } from "./Switch";
 
 interface Props {
+  group: keyof typeof GROUPS;
   tweaks: TweakView[];
   helperRunning: boolean;
   busy: boolean;
   onApply: (tweak: string, target: string, value: TweakValue) => void;
 }
 
-const SYSTEM_IDS = ["power_plan", "game_mode", "hags", "gpu_power_limit"] as const;
+// كل مجموعة = بطاقة؛ الإعداد يظهر في مجموعته فقط
+const GROUPS = {
+  system: [
+    "power_plan",
+    "gpu_power_limit",
+    "game_mode",
+    "hags",
+    "power_throttling",
+    "background_apps",
+    "game_capture",
+    "visual_effects_performance",
+  ],
+  privacy: [
+    "telemetry",
+    "advertising_id",
+    "tailored_experiences",
+    "promoted_apps",
+    "search_web_results",
+    "copilot",
+    "widgets",
+    "activity_history",
+  ],
+} as const;
 
-/** إعدادات النظام والكرت: خطة الطاقة، وضع الألعاب، HAGS، وحد طاقة الكرت. */
-export function SystemTweaks({ tweaks, helperRunning, busy, onApply }: Props) {
+/** بطاقة مجموعة إعدادات: مفتاح، اختيار، أو منزلق حسب نوع كل إعداد. */
+export function SystemTweaks({ group, tweaks, helperRunning, busy, onApply }: Props) {
   const { t } = useTranslation();
   const byId = new Map(tweaks.map((tweak) => [tweak.id, tweak]));
 
   return (
-    <section className="card" aria-labelledby="system-title">
+    <section className="card" aria-labelledby={`${group}-title`}>
       <header className="card-header">
-        <h2 id="system-title">{t("center.system.title")}</h2>
+        <h2 id={`${group}-title`}>{t(`center.groups.${group}`)}</h2>
       </header>
+      {group === "privacy" ? <p className="muted">{t("center.groups.privacy_desc")}</p> : null}
       <ul className="tweak-list">
-        {SYSTEM_IDS.map((id) => {
+        {GROUPS[group].map((id) => {
           const tweak = byId.get(id);
           if (!tweak) return null;
           const locked = busy || (tweak.requires_admin && !helperRunning);
