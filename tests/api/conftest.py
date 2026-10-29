@@ -18,6 +18,7 @@ from llmperf.services.advisor_service import AdvisorService, MachineFacts
 from llmperf.services.bench_lab import BenchLab, BenchLabDeps, ServerInfo
 from llmperf.services.discovery_service import DiscoveryService
 from llmperf.services.fit_service import FitService
+from llmperf.services.game_watcher import GameSettings, GameWatcher
 from llmperf.services.log_buffer import LogBuffer
 from llmperf.services.profile_importer import ProfileImporter
 from llmperf.services.thermal_guard import ThermalGuard
@@ -43,7 +44,8 @@ class Env:
         self.model = tmp_path / "model.gguf"
         self.model.write_bytes(b"GGUF" + b"\0" * 1024)
         self.world = World()
-        self.control = build_fake_control(tmp_path / "changes.jsonl")
+        self.control = build_fake_control(tmp_path / "changes.jsonl", tmp_path / "captures")
+        self.processes: set[str] = set()
         self.clock = [0.0]
         self.hub = make_hub(self.clock)
         self.settings = SettingsStore(tmp_path / "settings.json")
@@ -98,6 +100,15 @@ class Env:
             ),
             tweaks=self.control.tweaks,
             helper=self.control.helper,
+            captures=self.control.captures,
+            games=GameWatcher(
+                supervisor,
+                self.profiles,
+                lambda: GameSettings(
+                    self.settings.load().games, self.settings.load().free_vram_for_games
+                ),
+                lambda: self.processes,
+            ),
         )
         self.app = create_app(self.context, TOKEN, PORT, static_dir=None, run_background=False)
         self.client = TestClient(self.app, base_url=f"http://{HOST}")

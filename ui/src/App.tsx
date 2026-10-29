@@ -10,6 +10,7 @@ import { ThermalAlertBar } from "./components/ThermalAlertBar";
 import { useAppSettings } from "./hooks/useAppSettings";
 import { useLive } from "./hooks/useLive";
 import { Control } from "./pages/Control";
+import { Games } from "./pages/Games";
 import { Lab } from "./pages/Lab";
 import { Logs } from "./pages/Logs";
 import { Models } from "./pages/Models";
@@ -46,6 +47,7 @@ export function App() {
           ) : null}
           {page === "models" ? <Models snapshot={live.server} /> : null}
           {page === "lab" ? <Lab progress={live.bench} snapshot={live.server} tune={live.tune} /> : null}
+          {page === "games" ? <Games /> : null}
           {page === "control" ? <Control /> : null}
           {page === "logs" ? (
             <Logs

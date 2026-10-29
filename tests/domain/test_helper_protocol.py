@@ -57,3 +57,24 @@ def test_oversized_message_is_refused():
 def test_response_round_trips_with_params():
     response = HelperResponse(False, "tweak.out_of_range", {"min": 100, "max": 180})
     assert decode_response(encode_response(response)) == response
+
+
+def test_capture_request_round_trips():
+    request = HelperRequest("capture_frames", target="cs2.exe", value=30)
+    assert decode_request(encode_request(request)) == request
+
+
+@pytest.mark.parametrize(
+    ("body", "code"),
+    [
+        ({"op": "capture_frames", "target": "../x.exe", "value": 30}, "helper.bad_request"),
+        ({"op": "capture_frames", "target": "cs2.exe", "value": "30"}, "helper.bad_request"),
+        ({"op": "capture_frames", "target": "cs2.exe", "value": 600}, "capture.invalid_duration"),
+        (
+            {"op": "capture_frames", "target": "cs2.exe", "value": 30, "tweak": "x"},
+            "helper.bad_request",
+        ),
+    ],
+)
+def test_capture_request_is_strictly_bounded(body, code):
+    assert code_of(json.dumps(body).encode()) == code

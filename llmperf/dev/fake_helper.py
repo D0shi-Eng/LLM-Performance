@@ -23,8 +23,9 @@ class InProcessHelper:
         drivers: Mapping[str, TweakDriver],
         restore_point: Callable[[], str] = lambda: "created",
         available: bool = True,
+        capture: Callable[[str, int], str] | None = None,
     ) -> None:
-        self._dispatcher = Dispatcher(drivers, restore_point)
+        self._dispatcher = Dispatcher(drivers, restore_point, capture)
         self.available = available
         self.requests: list[HelperRequest] = []
 

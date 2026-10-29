@@ -125,3 +125,33 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* وضع الألعاب: بطاقة الجلسات تحت الشبكة، ومقارنة جلستين بنسب ملونة */
+.page-games > .card {
+  margin-block-start: var(--gap);
+}
+
+.compare-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+}
+
+.compare-list li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.delta-up {
+  color: var(--ok);
+}
+
+.delta-down {
+  color: var(--danger);
+}

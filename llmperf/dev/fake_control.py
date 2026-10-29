@@ -5,16 +5,21 @@
 
 from __future__ import annotations
 
+import random
+import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
 from llmperf.adapters.journal_store import JournalStore
+from llmperf.adapters.presentmon import read_frame_times
 from llmperf.adapters.windows.process_priority import ProcessPriorityDriver
 from llmperf.adapters.windows.startup_apps import APPROVED_PATH, RUN_PATH, StartupAppsDriver
 from llmperf.adapters.windows.toggles import GAME_MODE, HAGS, ToggleDriver
 from llmperf.dev.fake_helper import FakeHelperControl, InProcessHelper
 from llmperf.dev.memory_registry import MemoryRegistry
 from llmperf.domain.tweaks import BALANCED, TweakError, TweakValue
+from llmperf.services.capture_service import CaptureService
 from llmperf.services.helper_service import HelperDeps, HelperService
 from llmperf.services.tweak_service import TweakService
 
@@ -66,9 +71,28 @@ class FakeControl:
     registry: MemoryRegistry
     channel: InProcessHelper
     task: FakeHelperControl
+    captures: CaptureService
 
 
-def build_fake_control(journal_path: Path) -> FakeControl:
+def fake_capture(folder: Path) -> Callable[[str, int], str]:
+    """التقاط وهمي فوري: ~144 إطارًا/ث مع تقطيع خفيف، يُكتب كملف PresentMon حقيقي الشكل."""
+
+    def capture(process: str, seconds: int) -> str:
+        folder.mkdir(parents=True, exist_ok=True)
+        name = f"{time.strftime('%Y%m%d-%H%M%S')}_{process}.csv"
+        rng = random.Random(name)
+        rows = [
+            f"{process},1,{rng.choice([6.9] * 60 + [7.2] * 30 + [21.0]):.2f}"
+            for _ in range(seconds * 144)
+        ]
+        header = "Application,ProcessID,MsBetweenPresents"
+        (folder / name).write_text("\n".join([header, *rows]) + "\n", encoding="utf-8")
+        return name
+
+    return capture
+
+
+def build_fake_control(journal_path: Path, captures_dir: Path | None = None) -> FakeControl:
     registry = MemoryRegistry(_STARTUP_SEED)
     drivers = {
         "power_plan": FakePlanDriver(),
@@ -78,7 +102,8 @@ def build_fake_control(journal_path: Path) -> FakeControl:
         "startup_app": StartupAppsDriver(registry),
         "process_priority": ProcessPriorityDriver(registry),
     }
-    channel = InProcessHelper(drivers)
+    folder = captures_dir or journal_path.parent / "fake-captures"
+    channel = InProcessHelper(drivers, capture=fake_capture(folder))
     task = FakeHelperControl(channel)
     tweaks = TweakService(drivers, JournalStore(journal_path), channel)
     helper = HelperService(
@@ -91,4 +116,12 @@ def build_fake_control(journal_path: Path) -> FakeControl:
             on_ready=tweaks.reapply,
         )
     )
-    return FakeControl(tweaks, helper, registry, channel, task)
+    captures = CaptureService(
+        channel,
+        list_files=lambda: [path.name for path in folder.glob("*.csv")],
+        read_frames=lambda name: read_frame_times(folder / name),
+        capturing=lambda: False,
+        # الالتقاط الوهمي فوري، فلا داعي لانتظار مدة الالتقاط
+        now=lambda: float("inf"),
+    )
+    return FakeControl(tweaks, helper, registry, channel, task, captures)

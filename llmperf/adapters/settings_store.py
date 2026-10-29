@@ -9,6 +9,8 @@ from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Literal, get_args
 
+from llmperf.domain.games import MAX_GAMES, is_exe_name
+
 _log = logging.getLogger(__name__)
 
 Lang = Literal["ar", "en"]
@@ -28,6 +30,9 @@ class Settings:
     stop_temp_c: int = 80
     allow_without_sensor: bool = False
     theme: Theme = "system"
+    # ألعاب يراقبها وضع الألعاب بأسماء ملفاتها، وهل يُخلى الكرت من النموذج أثناءها
+    games: tuple[str, ...] = ()
+    free_vram_for_games: bool = False
 
     @classmethod
     def from_mapping(cls, data: object) -> Settings:
@@ -35,7 +40,10 @@ class Settings:
         if not isinstance(data, dict):
             raise ValueError("settings must be an object")
         known = {f.name for f in fields(cls)}
-        settings = cls(**{k: v for k, v in data.items() if k in known})
+        values = {k: v for k, v in data.items() if k in known}
+        if isinstance(values.get("games"), list):
+            values["games"] = tuple(values["games"])
+        settings = cls(**values)
         settings.validate()
         return settings
 
@@ -52,6 +60,18 @@ class Settings:
             raise ValueError("warning temperature must be below stop temperature")
         if not isinstance(self.allow_without_sensor, bool):
             raise ValueError("allow_without_sensor must be boolean")
+        if not isinstance(self.free_vram_for_games, bool):
+            raise ValueError("free_vram_for_games must be boolean")
+        self._validate_games()
+
+    def _validate_games(self) -> None:
+        games = self.games
+        if not isinstance(games, tuple) or len(games) > MAX_GAMES:
+            raise ValueError("games must be a short list")
+        if not all(is_exe_name(game) for game in games):
+            raise ValueError("games must be plain exe names")
+        if len({game.lower() for game in games}) != len(games):
+            raise ValueError("duplicate game")
 
 
 class SettingsStore:

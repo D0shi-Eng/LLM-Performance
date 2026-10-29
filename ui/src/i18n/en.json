@@ -84,7 +84,8 @@
     "settings": "Settings",
     "label": "Main navigation",
     "lab": "Lab",
-    "control": "Control"
+    "control": "Control",
+    "games": "Gaming"
   },
   "gpu": {
     "title": "GPU details",
@@ -255,7 +256,12 @@
     "change_already_reverted": "That change was already undone.",
     "change_not_applied": "That change was never applied.",
     "change_superseded": "A newer change exists on the same setting; undo it first.",
-    "restore_point_failed": "Could not create a restore point (System Protection may be off)."
+    "restore_point_failed": "Could not create a restore point (System Protection may be off).",
+    "capture_busy": "A capture is already running.",
+    "capture_invalid_duration": "Duration must be between {{min}} and {{max}} seconds.",
+    "capture_unavailable": "PresentMon is not available.",
+    "capture_untrusted": "Refused: the PresentMon file is not signed by Intel.",
+    "capture_failed": "Could not start the capture: {{reason}}"
   },
   "lab": {
     "title": "Performance lab",
@@ -475,5 +481,45 @@
       }
     },
     "title": "Control center"
+  },
+  "games": {
+    "list": {
+      "title": "Watched games",
+      "running": "Running now: {{game}}",
+      "free_vram": "Free the GPU while gaming",
+      "free_vram_desc": "When a listed game starts, the model the tool launched is stopped to free GPU memory and reloaded with the same settings after the game closes. External servers are never touched.",
+      "freed": "{{profile}} is paused and will return after the game closes.",
+      "empty": "Add a game's executable, e.g. cs2.exe.",
+      "placeholder": "Game executable, e.g. cs2.exe",
+      "add": "Add",
+      "remove": "Remove"
+    },
+    "capture": {
+      "title": "Frame-time capture",
+      "desc": "Intel PresentMon records every frame while you play: the average, plus 1% and 0.1% lows (the stutter an average hides). Capture before and after a change, then compare.",
+      "no_presentmon": "PresentMon is not in the tool's folder.",
+      "needs_helper": "Capturing needs deep control enabled on the Control page.",
+      "game": "Game",
+      "seconds": "Duration (seconds)",
+      "start": "Start capture",
+      "recording": "Recording…",
+      "not_running": "The selected game is not running; start it first."
+    },
+    "sessions": {
+      "title": "Capture sessions",
+      "select_two": "Pick two sessions to compare",
+      "empty": "No sessions yet.",
+      "when": "When",
+      "game": "Game",
+      "avg": "Average FPS",
+      "low1": "1% low",
+      "low01": "0.1% low",
+      "p99": "Frame time p99 (ms)",
+      "stutters": "Stutters",
+      "compare": "Session comparison",
+      "state_recording": "Recording…",
+      "state_empty": "Not enough frames recorded (was the game running?)",
+      "state_ready": "Ready"
+    }
   }
 }

@@ -25,9 +25,11 @@ class Dispatcher:
         self,
         drivers: Mapping[str, TweakDriver],
         restore_point: Callable[[], str],
+        capture: Callable[[str, int], str] | None = None,
     ) -> None:
         self._drivers = drivers
         self._restore_point = restore_point
+        self._capture = capture
 
     def handle(self, raw: bytes) -> bytes:
         return encode_response(self.execute(raw))
@@ -43,6 +45,8 @@ class Dispatcher:
             return HelperResponse(True)
         if request.op == "restore_point":
             return self._create_restore_point()
+        if request.op == "capture_frames":
+            return self._start_capture(request)
         return self._write(request)
 
     def _write(self, request: HelperRequest) -> HelperResponse:
@@ -53,6 +57,15 @@ class Dispatcher:
         except OSError as exc:
             return HelperResponse(False, "tweak.write_failed", {"reason": str(exc)})
         return HelperResponse(True)
+
+    def _start_capture(self, request: HelperRequest) -> HelperResponse:
+        if self._capture is None:
+            return HelperResponse(False, "capture.unavailable")
+        try:
+            name = self._capture(request.target, int(request.value or 0))
+        except TweakError as exc:
+            return HelperResponse(False, exc.code, dict(exc.params))
+        return HelperResponse(True, params={"file": name})
 
     def _create_restore_point(self) -> HelperResponse:
         outcome = self._restore_point()

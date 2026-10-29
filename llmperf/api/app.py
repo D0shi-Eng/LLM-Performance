@@ -14,6 +14,7 @@ from llmperf.api import (
     routes_advisor,
     routes_bench,
     routes_discovery,
+    routes_games,
     routes_profiles,
     routes_servers,
     routes_settings,
@@ -41,6 +42,7 @@ def create_app(
             tasks.append(asyncio.create_task(ctx.hub.run()))
             tasks.append(asyncio.create_task(ctx.thermal.run(ctx.hub.subscribe())))
             tasks.append(asyncio.create_task(ctx.helper.keep_alive()))
+            tasks.append(asyncio.create_task(ctx.games.run()))
         try:
             yield
         finally:
@@ -72,6 +74,7 @@ def create_app(
     routes_discovery.register(app, ctx)
     routes_advisor.register(app, ctx)
     routes_tweaks.register(app, ctx)
+    routes_games.register(app, ctx)
     ws.register(app, ctx, token, port)
     if static_dir is not None and static_dir.is_dir():
         app.mount("/", StaticFiles(directory=static_dir, html=True), name="ui")

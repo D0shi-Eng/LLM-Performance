@@ -10,8 +10,10 @@ from llmperf.adapters.settings_store import SettingsStore
 from llmperf.adapters.switchable_probe import SwitchableServerProbe
 from llmperf.services.advisor_service import AdvisorService
 from llmperf.services.bench_lab import BenchLab
+from llmperf.services.capture_service import CaptureService
 from llmperf.services.discovery_service import DiscoveryService
 from llmperf.services.fit_service import FitService
+from llmperf.services.game_watcher import GameWatcher
 from llmperf.services.helper_service import HelperService
 from llmperf.services.log_buffer import LogBuffer
 from llmperf.services.profile_importer import ProfileImporter
@@ -41,3 +43,5 @@ class ApiContext:
     advisor: AdvisorService
     tweaks: TweakService
     helper: HelperService
+    captures: CaptureService
+    games: GameWatcher

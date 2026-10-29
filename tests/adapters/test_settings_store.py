@@ -1,3 +1,5 @@
+import pytest
+
 from llmperf.adapters.settings_store import Settings, SettingsStore
 
 
@@ -53,3 +55,19 @@ def test_theme_defaults_to_system_and_validates():
     assert Settings.from_mapping({"theme": "dark"}).theme == "dark"
     with pytest.raises(ValueError):
         Settings.from_mapping({"theme": "neon"})
+
+
+def test_games_round_trip_as_list_in_json(tmp_path):
+    store = SettingsStore(tmp_path / "s.json")
+    store.save(Settings.from_mapping({"games": ["cs2.exe"], "free_vram_for_games": True}))
+    loaded = store.load()
+    assert (loaded.games, loaded.free_vram_for_games) == (("cs2.exe",), True)
+
+
+@pytest.mark.parametrize(
+    "games",
+    [["cs2"], ["a.exe", "A.EXE"], ["..\\x.exe"], [f"g{i}.exe" for i in range(51)], "cs2.exe"],
+)
+def test_invalid_game_lists_are_rejected(games):
+    with pytest.raises(ValueError):
+        Settings.from_mapping({"games": games})

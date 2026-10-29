@@ -10,6 +10,7 @@ from pathlib import Path
 
 from llmperf.adapters.helper.pipe import current_user_sid, pipe_name, pipe_sddl, serve
 from llmperf.adapters.helper.task import delete_task, register_task, task_xml
+from llmperf.adapters.presentmon import FrameCapturer
 from llmperf.adapters.windows.drivers import build_drivers
 from llmperf.adapters.windows.registry import WinRegistry
 from llmperf.adapters.windows.restore_point import create_restore_point
@@ -35,7 +36,9 @@ def main(argv: list[str] | None = None) -> int:
     if options.uninstall:
         return 0 if delete_task() else 1
     sid = current_user_sid()
-    dispatcher = Dispatcher(build_drivers(WinRegistry()), create_restore_point)
+    data = app_data_dir()
+    capturer = FrameCapturer(data / "tools" / "presentmon", data / "captures")
+    dispatcher = Dispatcher(build_drivers(WinRegistry()), create_restore_point, capturer.start)
     serve(pipe_name(sid), pipe_sddl(sid), dispatcher.handle, threading.Event(), IDLE_TIMEOUT_S)
     return 0
 

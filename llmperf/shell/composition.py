@@ -28,6 +28,8 @@ from llmperf.adapters.llama_probe import LlamaServerProbe
 from llmperf.adapters.llama_process import JobProcessLauncher
 from llmperf.adapters.notifier import TrayNotifier
 from llmperf.adapters.nvml_gpu import NvmlGpu
+from llmperf.adapters.presentmon import find_presentmon, is_capturing, read_frame_times
+from llmperf.adapters.process_names import running_process_names
 from llmperf.adapters.process_scan import find_llama_servers, port_owner
 from llmperf.adapters.profile_store import ProfileStore
 from llmperf.adapters.results_store import ResultsStore
@@ -47,8 +49,10 @@ from llmperf.i18n.catalog import Catalog
 from llmperf.services.activity_log import attach_activity_log
 from llmperf.services.advisor_service import AdvisorService, MachineFacts
 from llmperf.services.bench_lab import BenchLab, BenchLabDeps, ServerInfo
+from llmperf.services.capture_service import CaptureService
 from llmperf.services.discovery_service import DiscoveryService
 from llmperf.services.fit_service import FitService, GpuTotals
+from llmperf.services.game_watcher import GameSettings, GameWatcher
 from llmperf.services.helper_service import HelperDeps, HelperService
 from llmperf.services.log_buffer import LogBuffer
 from llmperf.services.profile_importer import ProfileImporter
@@ -137,7 +141,13 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
     guard = ThermalGuard(thresholds, supervisor, notifier, cancel_jobs)
     guard_holder.append(guard)
 
-    tweaks, helper = _build_control(fake, data)
+    tweaks, helper, captures = _build_control(fake, data)
+    games = GameWatcher(
+        supervisor,
+        profiles,
+        lambda: _game_settings(settings),
+        (lambda: set()) if fake else running_process_names,
+    )
     context = ApiContext(
         hub=hub,
         settings=settings,
@@ -156,6 +166,8 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
         advisor=advisor,
         tweaks=tweaks,
         helper=helper,
+        captures=captures,
+        games=games,
     )
     return create_app(context, token, port, static_dir=ui_dist_dir(), on_shutdown=[client.aclose])
 
@@ -264,11 +276,11 @@ def _read_machine_facts() -> MachineFacts:
     return MachineFacts(read_power_plan(), configured, part)
 
 
-def _build_control(fake: bool, data: Path) -> tuple[TweakService, HelperService]:
+def _build_control(fake: bool, data: Path) -> tuple[TweakService, HelperService, CaptureService]:
     if fake:
         # سجل منفصل حتى لا تختلط تغييرات الوضع الوهمي بسجل الجهاز الحقيقي
-        control = build_fake_control(data / "fake-changes.jsonl")
-        return control.tweaks, control.helper
+        control = build_fake_control(data / "fake-changes.jsonl", data / "fake-captures")
+        return control.tweaks, control.helper, control.captures
     channel = PipeClient(pipe_name(current_user_sid()))
     tweaks = TweakService(
         build_drivers(WinRegistry()), JournalStore(data / "changes.jsonl"), channel
@@ -284,4 +296,17 @@ def _build_control(fake: bool, data: Path) -> tuple[TweakService, HelperService]
             on_ready=tweaks.reapply,
         )
     )
-    return tweaks, helper
+    captures_dir, tools_dir = data / "captures", data / "tools" / "presentmon"
+    captures = CaptureService(
+        channel,
+        list_files=lambda: [path.name for path in captures_dir.glob("*.csv")],
+        read_frames=lambda name: read_frame_times(captures_dir / name),
+        capturing=is_capturing,
+        tool_present=lambda: find_presentmon(tools_dir) is not None,
+    )
+    return tweaks, helper, captures
+
+
+def _game_settings(settings: SettingsStore) -> GameSettings:
+    current = settings.load()
+    return GameSettings(current.games, current.free_vram_for_games)

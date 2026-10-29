@@ -72,3 +72,23 @@ def test_restore_point_outcomes():
 def test_handle_returns_encoded_bytes():
     dispatcher, _ = make()
     assert decode_response(dispatcher.handle(b"garbage")).code == "helper.bad_request"
+
+
+def test_capture_is_forwarded_with_validated_values():
+    calls = []
+    dispatcher = Dispatcher(
+        {}, lambda: "created", lambda proc, sec: calls.append((proc, sec)) or "f.csv"
+    )
+    response = dispatcher.execute(
+        encode_request(HelperRequest("capture_frames", target="cs2.exe", value=20))
+    )
+    assert (response.ok, response.params, calls) == (True, {"file": "f.csv"}, [("cs2.exe", 20)])
+
+
+def test_capture_errors_and_missing_capturer():
+    def refuse(proc, sec):
+        raise TweakError("capture.untrusted")
+
+    request = encode_request(HelperRequest("capture_frames", target="cs2.exe", value=20))
+    assert Dispatcher({}, lambda: "x", refuse).execute(request).code == "capture.untrusted"
+    assert Dispatcher({}, lambda: "x").execute(request).code == "capture.unavailable"

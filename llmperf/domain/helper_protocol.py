@@ -9,10 +9,11 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
+from llmperf.domain.games import CAPTURE_MAX_S, CAPTURE_MIN_S, is_exe_name
 from llmperf.domain.tweaks import TweakError, TweakValue, spec_of, validate
 
 MAX_MESSAGE = 4096
-OPS = ("ping", "write", "restore_point")
+OPS = ("ping", "write", "restore_point", "capture_frames")
 _FIELDS = {"op", "tweak", "target", "value"}
 
 
@@ -32,9 +33,11 @@ class HelperResponse:
 
 
 def encode_request(request: HelperRequest) -> bytes:
-    body = {"op": request.op}
+    body: dict[str, object] = {"op": request.op}
     if request.op == "write":
         body |= {"tweak": request.tweak, "target": request.target, "value": request.value}
+    elif request.op == "capture_frames":
+        body |= {"target": request.target, "value": request.value}
     return json.dumps(body).encode()
 
 
@@ -43,6 +46,8 @@ def decode_request(raw: bytes) -> HelperRequest:
     data = _load(raw)
     if not isinstance(data, dict) or not set(data) <= _FIELDS or data.get("op") not in OPS:
         raise TweakError("helper.bad_request")
+    if data["op"] == "capture_frames":
+        return _capture_request(data)
     if data["op"] != "write":
         if set(data) != {"op"}:
             raise TweakError("helper.bad_request")
@@ -53,6 +58,18 @@ def decode_request(raw: bytes) -> HelperRequest:
     # الاسترجاع مسموح هنا لأن التراجع عن تغيير قد يعيد "غير موجود"
     validate(spec_of(tweak), target, value, restoring=True)
     return HelperRequest("write", tweak, target, value)
+
+
+def _capture_request(data: dict[str, object]) -> HelperRequest:
+    """التقاط إطارات لبرنامج باسم ملفه فقط ولمدة محدودة؛ المسار يحدده المساعد لا الطلب."""
+    process, seconds = data.get("target"), data.get("value")
+    if set(data) != {"op", "target", "value"} or not is_exe_name(process):
+        raise TweakError("helper.bad_request")
+    if not isinstance(seconds, int) or isinstance(seconds, bool):
+        raise TweakError("helper.bad_request")
+    if not CAPTURE_MIN_S <= seconds <= CAPTURE_MAX_S:
+        raise TweakError("capture.invalid_duration", min=CAPTURE_MIN_S, max=CAPTURE_MAX_S)
+    return HelperRequest("capture_frames", target=str(process), value=seconds)
 
 
 def encode_response(response: HelperResponse) -> bytes:
