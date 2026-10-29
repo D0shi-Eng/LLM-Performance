@@ -262,7 +262,8 @@
     "capture_unavailable": "PresentMon is not available.",
     "capture_untrusted": "Refused: the PresentMon file is not signed by Intel.",
     "capture_failed": "Could not start the capture: {{reason}}",
-    "preset_unknown": "Unknown preset."
+    "preset_unknown": "Unknown preset.",
+    "capture_not_found": "Capture session not found."
   },
   "lab": {
     "title": "Performance lab",
@@ -586,7 +587,11 @@
       "empty": "Add a game's executable, e.g. cs2.exe.",
       "placeholder": "Game executable, e.g. cs2.exe",
       "add": "Add",
-      "remove": "Remove"
+      "remove": "Remove",
+      "boost": "Automatic boost while gaming",
+      "boost_desc": "When a game starts, the Gaming preset is applied as one batch and undone automatically after it closes. Anything you change by hand while playing is kept.",
+      "boosted": "Boost is active for this game now.",
+      "detected": "Detected on the GPU:"
     },
     "capture": {
       "title": "Frame-time capture",
@@ -613,7 +618,15 @@
       "compare": "Session comparison",
       "state_recording": "Recording…",
       "state_empty": "Not enough frames recorded (was the game running?)",
-      "state_ready": "Ready"
+      "state_ready": "Ready",
+      "temp": "Max temp",
+      "clock": "Clock (MHz)",
+      "power": "Power (W)",
+      "throttled": "Throttled"
+    },
+    "chart": {
+      "label": "Frame-time chart",
+      "axis": "Top {{top}} ms · spikes = stutter"
     }
   }
 }

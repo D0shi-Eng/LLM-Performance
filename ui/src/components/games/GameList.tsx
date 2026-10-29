@@ -6,14 +6,15 @@ import { Switch } from "../control/Switch";
 
 interface Props {
   state: GamesState;
+  candidates: string[];
   busy: boolean;
-  onSave: (changes: Partial<Pick<GamesState, "games" | "free_vram">>) => void;
+  onSave: (changes: Partial<Pick<GamesState, "games" | "free_vram" | "boost">>) => void;
 }
 
 const EXE_NAME = /^[\w.-]{1,64}\.exe$/i;
 
 /** الألعاب المراقبة، وإخلاء ذاكرة الكرت من النموذج تلقائيًا أثناء اللعب. */
-export function GameList({ state, busy, onSave }: Props) {
+export function GameList({ state, candidates, busy, onSave }: Props) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState("");
   const name = draft.trim();
@@ -45,6 +46,35 @@ export function GameList({ state, busy, onSave }: Props) {
           onChange={(next) => onSave({ free_vram: next })}
         />
       </div>
+      <div className="tweak-row">
+        <div className="tweak-text">
+          <strong>{t("games.list.boost")}</strong>
+          <span className="muted">{t("games.list.boost_desc")}</span>
+          {state.boosted ? <span className="alert alert-info">{t("games.list.boosted")}</span> : null}
+        </div>
+        <Switch
+          label={t("games.list.boost")}
+          checked={state.boost}
+          disabled={busy}
+          onChange={(next) => onSave({ boost: next })}
+        />
+      </div>
+      {candidates.length > 0 ? (
+        <div className="candidates" aria-label={t("games.list.detected")}>
+          <span className="muted">{t("games.list.detected")}</span>
+          {candidates.map((candidate) => (
+            <button
+              key={candidate}
+              type="button"
+              className="button-secondary"
+              disabled={busy}
+              onClick={() => onSave({ games: [...state.games, candidate] })}
+            >
+              + <bdi>{candidate}</bdi>
+            </button>
+          ))}
+        </div>
+      ) : null}
       {state.games.length === 0 ? <p className="muted">{t("games.list.empty")}</p> : null}
       <ul className="tweak-list">
         {state.games.map((game) => (

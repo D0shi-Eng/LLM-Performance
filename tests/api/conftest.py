@@ -18,6 +18,7 @@ from llmperf.services.advisor_service import AdvisorService, MachineFacts
 from llmperf.services.bench_lab import BenchLab, BenchLabDeps, ServerInfo
 from llmperf.services.discovery_service import DiscoveryService
 from llmperf.services.fit_service import FitService
+from llmperf.services.game_booster import GameBooster
 from llmperf.services.game_watcher import GameSettings, GameWatcher
 from llmperf.services.log_buffer import LogBuffer
 from llmperf.services.preset_service import PresetService
@@ -47,6 +48,7 @@ class Env:
         self.world = World()
         self.control = build_fake_control(tmp_path / "changes.jsonl", tmp_path / "captures")
         self.processes: set[str] = set()
+        self.gpu_processes: list = []
         self.clock = [0.0]
         self.hub = make_hub(self.clock)
         self.settings = SettingsStore(tmp_path / "settings.json")
@@ -107,9 +109,13 @@ class Env:
                 supervisor,
                 self.profiles,
                 lambda: GameSettings(
-                    self.settings.load().games, self.settings.load().free_vram_for_games
+                    self.settings.load().games,
+                    self.settings.load().free_vram_for_games,
+                    self.settings.load().boost_games,
                 ),
                 lambda: self.processes,
+                booster=GameBooster(PresetService(self.control.tweaks)),
+                gpu_processes=lambda: self.gpu_processes,
             ),
         )
         self.app = create_app(self.context, TOKEN, PORT, static_dir=None, run_background=False)

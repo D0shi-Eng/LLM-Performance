@@ -15,7 +15,7 @@ async function openGames(page: Page) {
 test.beforeEach(async ({ request }) => {
   const headers = { "X-LLMPerf-Token": TOKEN };
   await request.put("/api/settings", { headers, data: { lang: "ar", digits: "latn" } });
-  await request.put("/api/games", { headers, data: { games: [], free_vram: false } });
+  await request.put("/api/games", { headers, data: { games: [], free_vram: false, boost: false } });
 });
 
 // الوضع الوهمي: التقاط فوري بإطارات مُصطنعة عبر نفس المساعد والمنفّذ الحقيقيين
@@ -39,6 +39,10 @@ test("add a game, capture twice and compare the sessions", async ({ page, reques
   await boxes.nth(0).check();
   await boxes.nth(1).check();
   await expect(page.getByRole("list", { name: "مقارنة الجلستين" })).toContainText("%");
+  // الرسم يظهر بمنحنيين على نفس المحور
+  const chart = page.getByRole("img", { name: "منحنى زمن الإطار" });
+  await expect(chart).toBeVisible();
+  await expect(chart.locator("polyline")).toHaveCount(2);
 });
 
 test("free-VRAM switch is saved", async ({ page }) => {
@@ -50,4 +54,14 @@ test("free-VRAM switch is saved", async ({ page }) => {
   await page.reload();
   await page.getByRole("button", { name: "الألعاب", exact: true }).click();
   await expect(page.getByRole("switch", { name: "إخلاء الكرت أثناء اللعب" })).toHaveAttribute("aria-checked", "true");
+});
+
+test("boost switch is saved", async ({ page }) => {
+  await openGames(page);
+  const toggle = page.getByRole("switch", { name: "تعزيز تلقائي أثناء اللعب" });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-checked", "true");
+  await page.reload();
+  await page.getByRole("button", { name: "الألعاب", exact: true }).click();
+  await expect(page.getByRole("switch", { name: "تعزيز تلقائي أثناء اللعب" })).toHaveAttribute("aria-checked", "true");
 });

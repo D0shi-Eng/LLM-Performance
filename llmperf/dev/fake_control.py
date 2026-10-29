@@ -13,13 +13,14 @@ from pathlib import Path
 
 from llmperf.adapters.journal_store import JournalStore
 from llmperf.adapters.presentmon import read_frame_times
+from llmperf.adapters.session_meta import SessionMetaStore
 from llmperf.adapters.windows.drivers import build_drivers
 from llmperf.adapters.windows.services import SERVICES_PATH
 from llmperf.adapters.windows.startup_apps import APPROVED_PATH, RUN_PATH
 from llmperf.dev.fake_helper import FakeHelperControl, InProcessHelper
 from llmperf.dev.memory_registry import MemoryRegistry
 from llmperf.domain.tweaks import BALANCED, TweakError, TweakValue
-from llmperf.services.capture_service import CaptureService
+from llmperf.services.capture_service import CaptureService, SensorWindow
 from llmperf.services.helper_service import HelperDeps, HelperService
 from llmperf.services.tweak_service import TweakService
 
@@ -102,7 +103,11 @@ def fake_capture(folder: Path) -> Callable[[str, int], str]:
     return capture
 
 
-def build_fake_control(journal_path: Path, captures_dir: Path | None = None) -> FakeControl:
+def build_fake_control(
+    journal_path: Path,
+    captures_dir: Path | None = None,
+    sensor_window: SensorWindow = lambda start, end: None,
+) -> FakeControl:
     registry = MemoryRegistry(_STARTUP_SEED)
     drivers = build_drivers(registry, gpu_power=FakePowerDriver(), power_plan=FakePlanDriver())
     folder = captures_dir or journal_path.parent / "fake-captures"
@@ -119,6 +124,7 @@ def build_fake_control(journal_path: Path, captures_dir: Path | None = None) -> 
             on_ready=tweaks.reapply,
         )
     )
+    meta = SessionMetaStore(folder)
     captures = CaptureService(
         channel,
         list_files=lambda: [path.name for path in folder.glob("*.csv")],
@@ -126,5 +132,8 @@ def build_fake_control(journal_path: Path, captures_dir: Path | None = None) -> 
         capturing=lambda: False,
         # الالتقاط الوهمي فوري، فلا داعي لانتظار مدة الالتقاط
         now=lambda: float("inf"),
+        sensor_window=sensor_window,
+        load_meta=meta.load,
+        save_meta=meta.save,
     )
     return FakeControl(tweaks, helper, registry, channel, task, captures)

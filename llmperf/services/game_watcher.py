@@ -10,9 +10,10 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from llmperf.domain.games import running_game, vram_action
+from llmperf.domain.games import GpuProcess, game_candidates, running_game, vram_action
 from llmperf.domain.ports import ProfileRepository
 from llmperf.domain.profile import ProfileError
+from llmperf.services.game_booster import GameBooster
 from llmperf.services.server_supervisor import ServerSupervisor, StartRefused, SupervisorState
 
 _log = logging.getLogger(__name__)
@@ -25,12 +26,14 @@ _RUNNING = {SupervisorState.LOADING, SupervisorState.READY}
 class GameSettings:
     games: tuple[str, ...]
     free_vram: bool
+    boost: bool = False
 
 
 @dataclass(frozen=True)
 class GameStatus:
     game: str | None
     freed_profile: str | None
+    boosted: bool = False
 
 
 class GameWatcher:
@@ -41,7 +44,11 @@ class GameWatcher:
         settings: Callable[[], GameSettings],
         process_names: Callable[[], set[str]],
         sleep: Callable[[float], object] = asyncio.sleep,
+        booster: GameBooster | None = None,
+        gpu_processes: Callable[[], list[GpuProcess]] = lambda: [],
     ) -> None:
+        self._booster = booster
+        self._gpu_processes = gpu_processes
         self._supervisor = supervisor
         self._profiles = profiles
         self._settings = settings
@@ -51,7 +58,12 @@ class GameWatcher:
         self._freed: tuple[str, int] | None = None
 
     def status(self) -> GameStatus:
-        return GameStatus(self._game, self._freed[0] if self._freed else None)
+        boosted = self._booster.active if self._booster else False
+        return GameStatus(self._game, self._freed[0] if self._freed else None, boosted)
+
+    def candidates(self) -> list[str]:
+        """ألعاب مقترحة من البرامج التي ترسم على الكرت الآن."""
+        return game_candidates(self._gpu_processes(), self._settings().games)
 
     async def tick(self) -> None:
         settings = self._settings()
@@ -66,6 +78,8 @@ class GameWatcher:
             await self._free(snapshot.profile_id or "", snapshot.version or 0)
         elif action == "restore":
             await self._restore()
+        if self._booster is not None:
+            await self._booster.update(self._game if settings.boost else None)
 
     async def run(self) -> None:
         while True:

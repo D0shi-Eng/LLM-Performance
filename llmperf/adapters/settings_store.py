@@ -33,6 +33,7 @@ class Settings:
     # ألعاب يراقبها وضع الألعاب بأسماء ملفاتها، وهل يُخلى الكرت من النموذج أثناءها
     games: tuple[str, ...] = ()
     free_vram_for_games: bool = False
+    boost_games: bool = False
 
     @classmethod
     def from_mapping(cls, data: object) -> Settings:
@@ -60,8 +61,8 @@ class Settings:
             raise ValueError("warning temperature must be below stop temperature")
         if not isinstance(self.allow_without_sensor, bool):
             raise ValueError("allow_without_sensor must be boolean")
-        if not isinstance(self.free_vram_for_games, bool):
-            raise ValueError("free_vram_for_games must be boolean")
+        if not isinstance(self.free_vram_for_games, bool) or not isinstance(self.boost_games, bool):
+            raise ValueError("game switches must be boolean")
         self._validate_games()
 
     def _validate_games(self) -> None:

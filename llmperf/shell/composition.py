@@ -19,6 +19,7 @@ from llmperf.adapters.env_probe import (
     set_power_plan,
 )
 from llmperf.adapters.gguf_reader import read_gguf_metadata
+from llmperf.adapters.gpu_processes import graphics_processes
 from llmperf.adapters.helper.pipe import PipeClient, current_user_sid, pipe_name
 from llmperf.adapters.helper.task import request_elevated, run_task, task_exists
 from llmperf.adapters.host_metrics import PsutilHost
@@ -33,6 +34,7 @@ from llmperf.adapters.process_names import running_process_names
 from llmperf.adapters.process_scan import find_llama_servers, port_owner
 from llmperf.adapters.profile_store import ProfileStore
 from llmperf.adapters.results_store import ResultsStore
+from llmperf.adapters.session_meta import SessionMetaStore
 from llmperf.adapters.settings_store import SettingsStore
 from llmperf.adapters.switchable_probe import SwitchableServerProbe
 from llmperf.adapters.windows.drivers import build_drivers
@@ -44,14 +46,16 @@ from llmperf.dev.fake_control import build_fake_control
 from llmperf.dev.fake_sources import FakeGpuSource, FakeHostSource, FakeServerProbe
 from llmperf.domain.ports import GpuSource
 from llmperf.domain.rate import GenerationRateTracker
+from llmperf.domain.session_sensors import SensorSummary, summarize
 from llmperf.domain.telemetry import ServerStatus
 from llmperf.i18n.catalog import Catalog
 from llmperf.services.activity_log import attach_activity_log
 from llmperf.services.advisor_service import AdvisorService, MachineFacts
 from llmperf.services.bench_lab import BenchLab, BenchLabDeps, ServerInfo
-from llmperf.services.capture_service import CaptureService
+from llmperf.services.capture_service import CaptureService, SensorWindow
 from llmperf.services.discovery_service import DiscoveryService
 from llmperf.services.fit_service import FitService, GpuTotals
+from llmperf.services.game_booster import GameBooster
 from llmperf.services.game_watcher import GameSettings, GameWatcher
 from llmperf.services.helper_service import HelperDeps, HelperService
 from llmperf.services.log_buffer import LogBuffer
@@ -68,6 +72,7 @@ from llmperf.shell.tray_holder import TrayHolder
 # الخادم الحالي على هذا الجهاز؛ يُراقب ولا يُلمس
 EXTERNAL_SERVER_URL = "http://127.0.0.1:8080"
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
+_HISTORY_S = 900
 
 
 def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
@@ -142,12 +147,15 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
     guard = ThermalGuard(thresholds, supervisor, notifier, cancel_jobs)
     guard_holder.append(guard)
 
-    tweaks, helper, captures = _build_control(fake, data)
+    tweaks, helper, captures = _build_control(fake, data, _sensor_window(hub))
+    presets = PresetService(tweaks)
     games = GameWatcher(
         supervisor,
         profiles,
         lambda: _game_settings(settings),
         (lambda: set()) if fake else running_process_names,
+        booster=GameBooster(presets),
+        gpu_processes=(lambda: []) if fake else graphics_processes,
     )
     context = ApiContext(
         hub=hub,
@@ -169,7 +177,7 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
         helper=helper,
         captures=captures,
         games=games,
-        presets=PresetService(tweaks),
+        presets=presets,
     )
     return create_app(context, token, port, static_dir=ui_dist_dir(), on_shutdown=[client.aclose])
 
@@ -278,10 +286,14 @@ def _read_machine_facts() -> MachineFacts:
     return MachineFacts(read_power_plan(), configured, part)
 
 
-def _build_control(fake: bool, data: Path) -> tuple[TweakService, HelperService, CaptureService]:
+def _build_control(
+    fake: bool, data: Path, sensor_window: SensorWindow
+) -> tuple[TweakService, HelperService, CaptureService]:
     if fake:
         # سجل منفصل حتى لا تختلط تغييرات الوضع الوهمي بسجل الجهاز الحقيقي
-        control = build_fake_control(data / "fake-changes.jsonl", data / "fake-captures")
+        control = build_fake_control(
+            data / "fake-changes.jsonl", data / "fake-captures", sensor_window
+        )
         return control.tweaks, control.helper, control.captures
     channel = PipeClient(pipe_name(current_user_sid()))
     tweaks = TweakService(
@@ -299,16 +311,29 @@ def _build_control(fake: bool, data: Path) -> tuple[TweakService, HelperService,
         )
     )
     captures_dir, tools_dir = data / "captures", data / "tools" / "presentmon"
+    meta = SessionMetaStore(captures_dir)
     captures = CaptureService(
         channel,
         list_files=lambda: [path.name for path in captures_dir.glob("*.csv")],
         read_frames=lambda name: read_frame_times(captures_dir / name),
         capturing=is_capturing,
         tool_present=lambda: find_presentmon(tools_dir) is not None,
+        sensor_window=sensor_window,
+        load_meta=meta.load,
+        save_meta=meta.save,
     )
     return tweaks, helper, captures
 
 
 def _game_settings(settings: SettingsStore) -> GameSettings:
     current = settings.load()
-    return GameSettings(current.games, current.free_vram_for_games)
+    return GameSettings(current.games, current.free_vram_for_games, current.boost_games)
+
+
+def _sensor_window(hub: TelemetryHub) -> SensorWindow:
+    """عينات المراقبة داخل نافذة الالتقاط؛ التاريخ المحفوظ يغطي آخر 15 دقيقة."""
+
+    def window(start: float, end: float) -> SensorSummary | None:
+        return summarize([s for s in hub.history(_HISTORY_S) if start <= s.t <= end])
+
+    return window

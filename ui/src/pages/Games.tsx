@@ -5,7 +5,15 @@ import { CapturePanel } from "../components/games/CapturePanel";
 import { GameList } from "../components/games/GameList";
 import { SessionsTable } from "../components/games/SessionsTable";
 import { errorOf } from "../lib/control";
-import { type CaptureSession, fetchGames, fetchSessions, type GamesState, saveGames, startCapture } from "../lib/games";
+import {
+  type CaptureSession,
+  fetchCandidates,
+  fetchGames,
+  fetchSessions,
+  type GamesState,
+  saveGames,
+  startCapture,
+} from "../lib/games";
 import { fetchHelper } from "../lib/tweaks";
 import "../styles/control.css";
 
@@ -16,16 +24,19 @@ export function Games() {
   const { t } = useTranslation();
   const [state, setState] = useState<GamesState | null>(null);
   const [sessions, setSessions] = useState<CaptureSession[]>([]);
+  const [candidates, setCandidates] = useState<string[]>([]);
   const [helperRunning, setHelperRunning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ key: string; params: Record<string, unknown> } | null>(null);
 
   const refresh = useCallback(async () => {
-    const [games, list, helper] = await Promise.all([
+    const [games, list, helper, detected] = await Promise.all([
       fetchGames().catch(() => null),
       fetchSessions().catch(() => null),
       fetchHelper().catch(() => null),
+      fetchCandidates().catch(() => null),
     ]);
+    if (Array.isArray(detected)) setCandidates(detected);
     if (games) setState(games);
     if (Array.isArray(list)) setSessions(list);
     if (helper) setHelperRunning(helper.running);
@@ -60,7 +71,12 @@ export function Games() {
         </p>
       ) : null}
       <div className="control-grid">
-        <GameList state={state} busy={busy} onSave={(changes) => void run(() => saveGames(changes))} />
+        <GameList
+          state={state}
+          candidates={candidates}
+          busy={busy}
+          onSave={(changes) => void run(() => saveGames(changes))}
+        />
         <CapturePanel
           games={state.games}
           running={state.running}

@@ -31,12 +31,26 @@ def register(app: FastAPI, ctx: ApiContext) -> None:
             changes["games"] = body["games"]
         if "free_vram" in body:
             changes["free_vram_for_games"] = body["free_vram"]
+        if "boost" in body:
+            changes["boost_games"] = body["boost"]
         try:
             updated = Settings.from_mapping({**asdict(current), **changes})
         except (ValueError, TypeError):
             return error("settings.invalid", 422)
         ctx.settings.save(updated)
         return JSONResponse(_state(ctx))
+
+    @app.get("/api/games/candidates")
+    async def candidates() -> Response:
+        return JSONResponse(await asyncio.to_thread(ctx.games.candidates))
+
+    @app.get("/api/games/sessions/{name}")
+    async def session_detail(name: str) -> Response:
+        try:
+            detail = await asyncio.to_thread(ctx.captures.detail, name)
+        except TweakError as exc:
+            return error(exc.code, 404)
+        return JSONResponse(asdict(detail))
 
     @app.get("/api/games/sessions")
     async def sessions() -> Response:
@@ -67,8 +81,10 @@ def _state(ctx: ApiContext) -> dict[str, Any]:
     return {
         "games": list(settings.games),
         "free_vram": settings.free_vram_for_games,
+        "boost": settings.boost_games,
         "running": status.game,
         "freed_profile": status.freed_profile,
+        "boosted": status.boosted,
         "presentmon": ctx.captures.tool_present(),
     }
 

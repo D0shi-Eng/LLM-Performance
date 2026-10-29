@@ -1,3 +1,4 @@
+from llmperf.domain.games import GpuProcess
 from tests.api.conftest import HEADERS
 
 
@@ -51,3 +52,37 @@ def test_capture_validation(env):
     assert short.json()["error"]["code"] == "capture.invalid_duration"
     bad = env.client.post("/api/games/capture", headers=HEADERS, json={"process": 5, "seconds": 9})
     assert bad.status_code == 422
+
+
+def test_candidates_come_from_gpu_processes(env):
+    put(env, {"games": ["eldenring.exe"]})
+    env.gpu_processes = [
+        GpuProcess("cs2.exe", r"D:\steamapps\common\CS2\cs2.exe", 0),
+        GpuProcess("eldenring.exe", r"D:\steamapps\common\ER\eldenring.exe", 80),
+        GpuProcess("dwm.exe", r"C:\Windows\System32\dwm.exe", 20),
+    ]
+    assert env.client.get("/api/games/candidates", headers=HEADERS).json() == ["cs2.exe"]
+
+
+async def test_boost_switch_applies_and_undoes_gaming_preset(env):
+    state = put(env, {"games": ["cs2.exe"], "boost": True}).json()
+    assert state["boost"] is True
+    env.processes.add("cs2.exe")
+    await env.context.games.tick()
+    assert env.client.get("/api/games", headers=HEADERS).json()["boosted"] is True
+    env.processes.discard("cs2.exe")
+    await env.context.games.tick()
+    assert env.client.get("/api/games", headers=HEADERS).json()["boosted"] is False
+
+
+def test_session_detail_and_unknown_session(env):
+    enable_helper(env)
+    started = env.client.post(
+        "/api/games/capture", headers=HEADERS, json={"process": "cs2.exe", "seconds": 10}
+    ).json()
+    detail = env.client.get(f"/api/games/sessions/{started['file']}", headers=HEADERS).json()
+    assert detail["session"]["state"] == "ready"
+    assert len(detail["series_ms"]) == 600
+    assert detail["curve"][0][0] == 50.0
+    missing = env.client.get("/api/games/sessions/nope.csv", headers=HEADERS)
+    assert (missing.status_code, missing.json()["error"]["code"]) == (404, "capture.not_found")

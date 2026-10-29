@@ -22,6 +22,15 @@ const session = (file: string, avg: number, low: number): CaptureSession => ({
     p99_ms: 20,
     stutters: 3,
   },
+  sensors: {
+    samples: 10,
+    gpu_temp_avg_c: 70,
+    gpu_temp_max_c: 74,
+    gpu_clock_avg_mhz: 2700,
+    gpu_power_avg_w: 160,
+    gpu_util_avg_pct: 97,
+    throttled: false,
+  },
 });
 
 function mockBackend(state: Partial<GamesState>, helperRunning: boolean) {
@@ -29,8 +38,10 @@ function mockBackend(state: Partial<GamesState>, helperRunning: boolean) {
   const games: GamesState = {
     games: ["cs2.exe"],
     free_vram: false,
+    boost: false,
     running: "cs2.exe",
     freed_profile: null,
+    boosted: false,
     presentmon: true,
     ...state,
   };
@@ -47,6 +58,7 @@ function mockBackend(state: Partial<GamesState>, helperRunning: boolean) {
         ],
         "/api/helper": { installed: helperRunning, running: helperRunning },
         "/api/games/capture": { file: "x" },
+        "/api/games/candidates": ["indie.exe"],
       };
       return new Response(JSON.stringify(bodies[path]));
     }),
@@ -104,4 +116,20 @@ test("comparing two sessions shows the change in percent", async () => {
   const comparison = await screen.findByRole("list", { name: ar.games.sessions.compare });
   expect(comparison).toHaveTextContent("+10.0%");
   expect(comparison).toHaveTextContent("+25.0%");
+});
+
+test("detected game is added with one click", async () => {
+  const calls = mockBackend({}, true);
+  render(<Games />);
+  await userEvent.click(await screen.findByRole("button", { name: /indie\.exe/ }));
+  await waitFor(() =>
+    expect(calls).toContainEqual({ method: "PUT", path: "/api/games", body: { games: ["cs2.exe", "indie.exe"] } }),
+  );
+});
+
+test("boost switch saves the setting", async () => {
+  const calls = mockBackend({}, true);
+  render(<Games />);
+  await userEvent.click(await screen.findByRole("switch", { name: ar.games.list.boost }));
+  await waitFor(() => expect(calls).toContainEqual({ method: "PUT", path: "/api/games", body: { boost: true } }));
 });

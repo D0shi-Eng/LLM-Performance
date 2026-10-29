@@ -58,3 +58,25 @@ def _percentile(ordered: Sequence[float], pct: float) -> float:
     low = math.floor(rank)
     high = min(low + 1, len(ordered) - 1)
     return ordered[low] + (ordered[high] - ordered[low]) * (rank - low)
+
+
+CURVE_PERCENTILES = (50.0, 75.0, 90.0, 95.0, 99.0, 99.5, 99.9)
+
+
+def downsample(frame_ms: Sequence[float], points: int = 600) -> list[float]:
+    """يختصر السلسلة للرسم مع الإبقاء على أسوأ إطار في كل مقطع، فلا يختفي أي تقطيع."""
+    if len(frame_ms) <= points:
+        return list(frame_ms)
+    size = len(frame_ms) / points
+    return [
+        max(frame_ms[int(i * size) : max(int((i + 1) * size), int(i * size) + 1)])
+        for i in range(points)
+    ]
+
+
+def percentile_curve(frame_ms: Sequence[float]) -> list[tuple[float, float]]:
+    """منحنى L: الإطارات/ث عند كل مئين؛ كلما هبط أسرع عند الطرف كان التقطيع أوضح."""
+    times = sorted(t for t in frame_ms if t > 0 and math.isfinite(t))
+    if len(times) < MIN_FRAMES:
+        return []
+    return [(pct, 1000 / _percentile(times, pct)) for pct in CURVE_PERCENTILES]
