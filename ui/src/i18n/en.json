@@ -85,7 +85,9 @@
     "label": "Main navigation",
     "lab": "Lab",
     "control": "Control",
-    "games": "Gaming"
+    "games": "Gaming",
+    "chat": "Chat",
+    "library": "Library"
   },
   "gpu": {
     "title": "GPU details",
@@ -263,7 +265,20 @@
     "capture_untrusted": "Refused: the PresentMon file is not signed by Intel.",
     "capture_failed": "Could not start the capture: {{reason}}",
     "preset_unknown": "Unknown preset.",
-    "capture_not_found": "Capture session not found."
+    "capture_not_found": "Capture session not found.",
+    "chat_invalid_messages": "Invalid conversation (up to {{max}} messages, the last one yours).",
+    "chat_server_error": "The model server returned an error ({{status}}).",
+    "chat_server_unreachable": "Could not reach the model server. Is it running?",
+    "library_busy": "A download is already running.",
+    "library_cancelled": "The download was cancelled.",
+    "library_checksum_mismatch": "The downloaded file did not match its checksum and was deleted; try again.",
+    "library_download_failed": "Download failed; what was downloaded is kept and can resume.",
+    "library_file_not_found": "That file is not in this repository.",
+    "library_hub_unreachable": "Could not reach Hugging Face.",
+    "library_invalid_query": "Type between {{min}} and {{max}} characters.",
+    "library_invalid_repo": "Invalid repository name.",
+    "library_repo_not_found": "Repository not found.",
+    "library_disk_error": "Could not write to the models folder (space or permissions)."
   },
   "lab": {
     "title": "Performance lab",
@@ -628,5 +643,53 @@
       "label": "Frame-time chart",
       "axis": "Top {{top}} ms · spikes = stutter"
     }
+  },
+  "chat": {
+    "title": "Chat with the monitored model",
+    "empty": "Type a message to try the model and measure its real speed.",
+    "placeholder": "Type your message… (Enter to send, Shift+Enter for a new line)",
+    "send": "Send",
+    "stop": "Stop",
+    "clear": "New chat",
+    "max_tokens": "Max reply length (tokens)",
+    "temperature": "Creativity (temperature): {{value}}",
+    "stats": "{{tps}} tok/s · first token {{ttft}} ms · {{tokens}} tokens",
+    "roles": {
+      "user": "You",
+      "assistant": "Model",
+      "system": "System"
+    }
+  },
+  "library": {
+    "search_title": "Search Hugging Face",
+    "placeholder": "Model name, e.g. qwen or gemma",
+    "search": "Search",
+    "downloads": "{{count}} downloads",
+    "files": "Files",
+    "files_title": "Model files",
+    "fit_note": "Estimated from file size and your machine's memory before downloading; the exact layer and KV calculation appears on the Models page afterwards.",
+    "size": "{{gb}} GB",
+    "fit": {
+      "fits": "Fits your GPU",
+      "tight": "Tight (short context)",
+      "offload": "Partly in RAM (slower)",
+      "too_big": "Too big for this machine"
+    },
+    "download": "Download",
+    "cancel": "Cancel download",
+    "progress": "Download progress",
+    "progress_detail": "{{done}} of {{total}} GB · {{speed}} MB/s",
+    "status": {
+      "downloading": "Downloading",
+      "done": "Done and verified",
+      "failed": "Failed",
+      "cancelled": "Cancelled (resumable)"
+    },
+    "profile_created": "Profile “{{id}}” created; start it from the Models page.",
+    "no_binary": "Download complete. Create a profile for it on the Models page (no known llama-server path yet).",
+    "folder": "Models folder",
+    "folder_default": "Default: user folder\\LLMModels",
+    "folder_save": "Save",
+    "folder_saved": "Saved."
   }
 }

@@ -85,7 +85,9 @@
     "label": "التنقل الرئيسي",
     "lab": "المختبر",
     "control": "التحكم",
-    "games": "الألعاب"
+    "games": "الألعاب",
+    "chat": "المحادثة",
+    "library": "المكتبة"
   },
   "gpu": {
     "title": "تفاصيل كرت الشاشة",
@@ -263,7 +265,20 @@
     "capture_untrusted": "رُفض التشغيل: ملف PresentMon غير موقّع من Intel.",
     "capture_failed": "تعذّر بدء القياس: {{reason}}",
     "preset_unknown": "نمط غير معروف.",
-    "capture_not_found": "جلسة القياس غير موجودة."
+    "capture_not_found": "جلسة القياس غير موجودة.",
+    "chat_invalid_messages": "المحادثة غير صالحة (حتى {{max}} رسالة، وآخرها منك).",
+    "chat_server_error": "خادم النموذج أرجع خطأ ({{status}}).",
+    "chat_server_unreachable": "تعذّر الوصول إلى خادم النموذج. هل يعمل؟",
+    "library_busy": "يوجد تنزيل يعمل الآن.",
+    "library_cancelled": "أُلغي التنزيل.",
+    "library_checksum_mismatch": "الملف المنزّل لا يطابق بصمته فحُذف؛ أعد المحاولة.",
+    "library_download_failed": "فشل التنزيل؛ ما نُزّل محفوظ ويُستأنف لاحقًا.",
+    "library_file_not_found": "الملف غير موجود في هذا المستودع.",
+    "library_hub_unreachable": "تعذّر الوصول إلى Hugging Face.",
+    "library_invalid_query": "اكتب بين {{min}} و{{max}} حرفًا.",
+    "library_invalid_repo": "اسم مستودع غير صالح.",
+    "library_repo_not_found": "المستودع غير موجود.",
+    "library_disk_error": "تعذّرت الكتابة في مجلد النماذج (المساحة أو الصلاحيات)."
   },
   "lab": {
     "title": "مختبر الأداء",
@@ -628,5 +643,53 @@
       "label": "منحنى زمن الإطار",
       "axis": "الأعلى {{top}} ms · القمم = تقطيع"
     }
+  },
+  "chat": {
+    "title": "محادثة مع النموذج المراقَب",
+    "empty": "اكتب رسالة لتجرّب النموذج وتقيس سرعته الفعلية.",
+    "placeholder": "اكتب رسالتك… (Enter للإرسال، Shift+Enter لسطر جديد)",
+    "send": "إرسال",
+    "stop": "إيقاف",
+    "clear": "محادثة جديدة",
+    "max_tokens": "أقصى طول للرد (توكن)",
+    "temperature": "الإبداع (temperature): {{value}}",
+    "stats": "{{tps}} توكن/ث · أول توكن {{ttft}} ms · {{tokens}} توكن",
+    "roles": {
+      "user": "أنت",
+      "assistant": "النموذج",
+      "system": "النظام"
+    }
+  },
+  "library": {
+    "search_title": "بحث في Hugging Face",
+    "placeholder": "اسم النموذج، مثل qwen أو gemma",
+    "search": "بحث",
+    "downloads": "{{count}} تنزيل",
+    "files": "الملفات",
+    "files_title": "ملفات النموذج",
+    "fit_note": "التقدير من حجم الملف وذاكرة جهازك قبل التنزيل؛ الحساب الدقيق بالطبقات وKV يظهر في صفحة النماذج بعده.",
+    "size": "{{gb}} GB",
+    "fit": {
+      "fits": "يلائم كرتك",
+      "tight": "ضيق (سياق قصير)",
+      "offload": "جزئيًا على الرام (أبطأ)",
+      "too_big": "أكبر من جهازك"
+    },
+    "download": "تنزيل",
+    "cancel": "إلغاء التنزيل",
+    "progress": "تقدم التنزيل",
+    "progress_detail": "{{done}} من {{total}} GB · {{speed}} MB/ث",
+    "status": {
+      "downloading": "يتنزّل",
+      "done": "اكتمل وتحققنا منه",
+      "failed": "فشل",
+      "cancelled": "أُلغي (يُستأنف لاحقًا)"
+    },
+    "profile_created": "أُنشئ ملف الإعدادات «{{id}}»؛ شغّله من صفحة النماذج.",
+    "no_binary": "اكتمل التنزيل. أنشئ ملف إعدادات له من صفحة النماذج (لا يوجد مسار llama-server معروف بعد).",
+    "folder": "مجلد النماذج",
+    "folder_default": "الافتراضي: مجلد المستخدم\\LLMModels",
+    "folder_save": "حفظ",
+    "folder_saved": "حُفظ."
   }
 }

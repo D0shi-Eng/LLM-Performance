@@ -1,0 +1,51 @@
+/* المحادثة: سجل رسائل قابل للتمرير وفوقه شريط إدخال ثابت */
+
+.chat-card {
+  display: grid;
+  gap: 12px;
+}
+
+.chat-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  max-block-size: 55vh;
+  overflow-y: auto;
+}
+
+.chat-message {
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.chat-message p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-user {
+  background: var(--accent-soft);
+}
+
+.chat-role {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.chat-composer {
+  display: grid;
+  gap: 8px;
+}
+
+.chat-composer textarea {
+  inline-size: 100%;
+  resize: vertical;
+  font: inherit;
+}

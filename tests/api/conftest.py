@@ -11,15 +11,19 @@ from llmperf.adapters.settings_store import SettingsStore
 from llmperf.adapters.switchable_probe import SwitchableServerProbe
 from llmperf.api.app import create_app
 from llmperf.api.context import ApiContext
+from llmperf.dev.fake_chat import fake_stream
 from llmperf.dev.fake_control import build_fake_control
+from llmperf.dev.fake_hub import FakeHub
 from llmperf.domain.advisor import BALANCED_PLAN
 from llmperf.domain.profile import parse_command
 from llmperf.services.advisor_service import AdvisorService, MachineFacts
 from llmperf.services.bench_lab import BenchLab, BenchLabDeps, ServerInfo
+from llmperf.services.chat_service import ChatService
 from llmperf.services.discovery_service import DiscoveryService
 from llmperf.services.fit_service import FitService
 from llmperf.services.game_booster import GameBooster
 from llmperf.services.game_watcher import GameSettings, GameWatcher
+from llmperf.services.library_service import LibraryDeps, LibraryService
 from llmperf.services.log_buffer import LogBuffer
 from llmperf.services.preset_service import PresetService
 from llmperf.services.profile_importer import ProfileImporter
@@ -105,6 +109,15 @@ class Env:
             helper=self.control.helper,
             captures=self.control.captures,
             presets=PresetService(self.control.tweaks),
+            chat=ChatService(fake_stream, lambda: "http://127.0.0.1:8080"),
+            library=LibraryService(
+                LibraryDeps(
+                    FakeHub(),
+                    lambda: tmp_path / "models",
+                    lambda: (16311, 31900),
+                    lambda path, name: "model-q4-k-m",
+                )
+            ),
             games=GameWatcher(
                 supervisor,
                 self.profiles,

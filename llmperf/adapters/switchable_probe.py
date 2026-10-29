@@ -15,11 +15,17 @@ class SwitchableServerProbe:
         self._factory = factory
         self._default_url = default_url
         self._owned = False
+        self._url = default_url
         self._current = factory(default_url, Ownership.EXTERNAL)
 
     @property
     def default_url(self) -> str:
         return self._default_url
+
+    @property
+    def current_url(self) -> str:
+        """الخادم المراقَب الآن (المملوك إن كان يعمل، وإلا الخارجي)؛ المحادثة تتحدث معه."""
+        return self._url
 
     async def read(self) -> ServerReading:
         return await self._current.read()
@@ -27,6 +33,7 @@ class SwitchableServerProbe:
     def target(self, url: str, ownership: Ownership) -> None:
         # مسبار جديد يعني متتبع سرعة جديدًا؛ لا نخلط عدّادات خادمين مختلفين
         self._owned = ownership is Ownership.OWNED
+        self._url = url
         self._current = self._factory(url, ownership)
 
     def reset(self) -> None:

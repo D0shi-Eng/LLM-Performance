@@ -238,3 +238,38 @@
   gap: 8px;
   padding-block: 8px;
 }
+
+/* مكتبة النماذج: تقدير الملاءمة وحالة التنزيل */
+.pill-fit-tight,
+.pill-fit-offload,
+.pill-download-cancelled {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.pill-fit-too_big,
+.pill-download-failed {
+  background: color-mix(in srgb, var(--danger) 15%, transparent);
+  color: var(--danger);
+}
+
+.pill-download-done,
+.pill-download-downloading {
+  background: color-mix(in srgb, var(--ok) 15%, transparent);
+  color: var(--ok);
+}
+
+.download-bar {
+  margin-block-end: var(--gap);
+}
+
+.download-bar progress {
+  inline-size: 100%;
+  block-size: 10px;
+  accent-color: var(--accent);
+}
+
+.models-folder {
+  align-items: end;
+  margin-block-end: 8px;
+}

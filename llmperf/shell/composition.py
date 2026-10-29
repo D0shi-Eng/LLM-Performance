@@ -5,12 +5,15 @@ from __future__ import annotations
 import sys
 import time
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 
 import httpx
+import psutil
 from fastapi import FastAPI
 
 from llmperf.adapters.bench_client import CompletionClient
+from llmperf.adapters.chat_stream import stream_chat
 from llmperf.adapters.discovery import listening_ports, probe_port
 from llmperf.adapters.env_probe import (
     probe_environment,
@@ -22,6 +25,7 @@ from llmperf.adapters.gguf_reader import read_gguf_metadata
 from llmperf.adapters.gpu_processes import graphics_processes
 from llmperf.adapters.helper.pipe import PipeClient, current_user_sid, pipe_name
 from llmperf.adapters.helper.task import request_elevated, run_task, task_exists
+from llmperf.adapters.hf_hub import HubClient
 from llmperf.adapters.host_metrics import PsutilHost
 from llmperf.adapters.journal_store import JournalStore
 from llmperf.adapters.llama_http import LlamaHttp
@@ -41,10 +45,13 @@ from llmperf.adapters.windows.drivers import build_drivers
 from llmperf.adapters.windows.registry import WinRegistry
 from llmperf.api.app import create_app
 from llmperf.api.context import ApiContext
-from llmperf.dev import fake_server
+from llmperf.dev import fake_chat, fake_server
 from llmperf.dev.fake_control import build_fake_control
+from llmperf.dev.fake_hub import FakeHub
 from llmperf.dev.fake_sources import FakeGpuSource, FakeHostSource, FakeServerProbe
+from llmperf.domain.library import profile_id_for
 from llmperf.domain.ports import GpuSource
+from llmperf.domain.profile import parse_command
 from llmperf.domain.rate import GenerationRateTracker
 from llmperf.domain.session_sensors import SensorSummary, summarize
 from llmperf.domain.telemetry import ServerStatus
@@ -53,11 +60,13 @@ from llmperf.services.activity_log import attach_activity_log
 from llmperf.services.advisor_service import AdvisorService, MachineFacts
 from llmperf.services.bench_lab import BenchLab, BenchLabDeps, ServerInfo
 from llmperf.services.capture_service import CaptureService, SensorWindow
+from llmperf.services.chat_service import ChatService
 from llmperf.services.discovery_service import DiscoveryService
 from llmperf.services.fit_service import FitService, GpuTotals
 from llmperf.services.game_booster import GameBooster
 from llmperf.services.game_watcher import GameSettings, GameWatcher
 from llmperf.services.helper_service import HelperDeps, HelperService
+from llmperf.services.library_service import LibraryDeps, LibraryService
 from llmperf.services.log_buffer import LogBuffer
 from llmperf.services.preset_service import PresetService
 from llmperf.services.profile_importer import ProfileImporter
@@ -178,6 +187,18 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
         captures=captures,
         games=games,
         presets=presets,
+        library=LibraryService(
+            LibraryDeps(
+                hub=FakeHub() if fake else HubClient(httpx.Client()),
+                models_dir=lambda: _models_dir(settings, data, fake),
+                totals_mb=lambda: _memory_totals(hub),
+                create_profile=lambda path, name: _profile_for_download(profiles, path, name),
+            )
+        ),
+        chat=ChatService(
+            fake_chat.fake_stream if fake else partial(stream_chat, client),
+            lambda: probe.current_url,
+        ),
     )
     return create_app(context, token, port, static_dir=ui_dist_dir(), on_shutdown=[client.aclose])
 
@@ -337,3 +358,25 @@ def _sensor_window(hub: TelemetryHub) -> SensorWindow:
         return summarize([s for s in hub.history(_HISTORY_S) if start <= s.t <= end])
 
     return window
+
+
+def _models_dir(settings: SettingsStore, data: Path, fake: bool) -> Path:
+    if fake:
+        return data / "fake-models"
+    chosen = settings.load().models_dir
+    return Path(chosen) if chosen else Path.home() / "LLMModels"
+
+
+def _memory_totals(hub: TelemetryHub) -> tuple[int, int]:
+    latest = hub.latest()
+    vram = latest.gpu.vram_total_mb if latest and latest.gpu else 0
+    return vram, psutil.virtual_memory().total // 2**20
+
+
+def _profile_for_download(profiles: ProfileStore, path: Path, name: str) -> str | None:
+    """ملف إعدادات للنموذج المنزّل بنفس llama-server المستخدم في آخر ملف معروف."""
+    known = profiles.list_latest()
+    if not known:
+        return None
+    argv = [str(known[-1].binary), "-m", str(path), "--port", "8090", "-c", "8192", "--metrics"]
+    return profiles.save_new_version(parse_command(argv, profile_id_for(name))).id

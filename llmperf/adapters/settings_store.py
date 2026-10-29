@@ -34,6 +34,8 @@ class Settings:
     games: tuple[str, ...] = ()
     free_vram_for_games: bool = False
     boost_games: bool = False
+    # مجلد تنزيل النماذج؛ فارغ = المجلد الافتراضي في مجلد المستخدم
+    models_dir: str = ""
 
     @classmethod
     def from_mapping(cls, data: object) -> Settings:
@@ -64,6 +66,10 @@ class Settings:
         if not isinstance(self.free_vram_for_games, bool) or not isinstance(self.boost_games, bool):
             raise ValueError("game switches must be boolean")
         self._validate_games()
+        if not isinstance(self.models_dir, str) or len(self.models_dir) > 260:
+            raise ValueError("models_dir must be a short path")
+        if self.models_dir and not Path(self.models_dir).is_absolute():
+            raise ValueError("models_dir must be absolute")
 
     def _validate_games(self) -> None:
         games = self.games

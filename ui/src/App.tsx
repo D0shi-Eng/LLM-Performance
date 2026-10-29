@@ -9,9 +9,11 @@ import { ThemeSwitch } from "./components/ThemeSwitch";
 import { ThermalAlertBar } from "./components/ThermalAlertBar";
 import { useAppSettings } from "./hooks/useAppSettings";
 import { useLive } from "./hooks/useLive";
+import { Chat } from "./pages/Chat";
 import { Control } from "./pages/Control";
 import { Games } from "./pages/Games";
 import { Lab } from "./pages/Lab";
+import { Library } from "./pages/Library";
 import { Logs } from "./pages/Logs";
 import { Models } from "./pages/Models";
 import { Overview } from "./pages/Overview";
@@ -47,14 +49,12 @@ export function App() {
           ) : null}
           {page === "models" ? <Models snapshot={live.server} /> : null}
           {page === "lab" ? <Lab progress={live.bench} snapshot={live.server} tune={live.tune} /> : null}
+          {page === "library" ? <Library /> : null}
+          {page === "chat" ? <Chat /> : null}
           {page === "games" ? <Games /> : null}
           {page === "control" ? <Control /> : null}
           {page === "logs" ? (
-            <Logs
-              lines={live.logs}
-              appLines={live.appLogs}
-              external={live.latest?.server.ownership !== "owned"}
-            />
+            <Logs lines={live.logs} appLines={live.appLogs} external={live.latest?.server.ownership !== "owned"} />
           ) : null}
           {page === "settings" ? <Settings /> : null}
         </main>

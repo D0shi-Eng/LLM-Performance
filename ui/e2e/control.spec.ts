@@ -30,7 +30,8 @@ test("overview fills the screen without empty space below", async ({ page }) => 
 test("start and stop a profile from the models page", async ({ page }) => {
   await openApp(page);
   await page.getByRole("button", { name: "النماذج" }).click();
-  await expect(page.locator(".profile-item")).toContainText("bonsai2-27b");
+  // صفحات أخرى قد تضيف ملفات (تنزيل المكتبة)؛ نستهدف الملف المزروع باسمه
+  await expect(page.locator(".profile-item", { hasText: "bonsai2-27b" })).toBeVisible();
   await expect(page.locator(".command-preview")).toContainText("--cache-type-k q4_0");
   await page.locator(".model-main").getByRole("button", { name: "تشغيل" }).click();
   await expect(page.locator(".model-main .pill-ready")).toBeVisible({ timeout: 10_000 });
