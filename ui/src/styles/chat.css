@@ -48,4 +48,18 @@
   inline-size: 100%;
   resize: vertical;
   font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.chat-composer textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.chat-card input[type="range"] {
+  accent-color: var(--accent);
 }
