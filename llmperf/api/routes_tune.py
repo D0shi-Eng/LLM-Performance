@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from dataclasses import asdict
+from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
@@ -17,7 +18,8 @@ from llmperf.domain.profile import ModelProfile
 from llmperf.services.tuner import TuneRefused
 
 _log = logging.getLogger(__name__)
-MAX_TRIALS = 5
+# أساس + دفعتان + KV + سياق + MoE×2 + مسودة
+MAX_TRIALS = 8
 
 
 def register(app: FastAPI, ctx: ApiContext) -> None:
@@ -38,7 +40,10 @@ def register(app: FastAPI, ctx: ApiContext) -> None:
             return error("profile.not_found", 404, id=body.get("id"))
         except TuneRefused as refused:
             return error(refused.code, 409, **refused.params)
-        task = asyncio.create_task(_run(ctx, base, trials))
+        draft = body.get("draft_model") or None
+        if draft is not None and not _is_model_file(draft):
+            return error("tune.invalid_draft", 422)
+        task = asyncio.create_task(_run(ctx, base, trials, draft))
         background.add(task)
         task.add_done_callback(background.discard)
         return JSONResponse({"running": True}, status_code=202)
@@ -66,9 +71,17 @@ def register(app: FastAPI, ctx: ApiContext) -> None:
         return JSONResponse(profile_to_dict(saved))
 
 
-async def _run(ctx: ApiContext, base: ModelProfile, trials: int) -> object:
+def _is_model_file(value: object) -> bool:
+    """نموذج المسودة: مسار مطلق لملف GGUF موجود؛ لا شيء آخر يُمرّر إلى أمر الخادم."""
+    if not isinstance(value, str) or len(value) > 400:
+        return False
+    path = Path(value)
+    return path.is_absolute() and path.suffix.lower() == ".gguf" and path.is_file()
+
+
+async def _run(ctx: ApiContext, base: ModelProfile, trials: int, draft: str | None) -> object:
     try:
-        return await ctx.tuner.run(base, max_trials=trials)
+        return await ctx.tuner.run(base, max_trials=trials, draft_model=draft)
     except TuneRefused as refused:
         _log.warning("Tuning refused after preflight: %s", refused.code)
         return None

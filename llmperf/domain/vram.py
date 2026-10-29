@@ -26,6 +26,8 @@ class ModelGeometry:
     head_dim_k: int
     head_dim_v: int
     n_attention_layers: int
+    # عدد الخبراء في نماذج MoE؛ صفر للنماذج الكثيفة
+    n_experts: int = 0
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,7 @@ def geometry_from_metadata(meta: Mapping[str, object]) -> ModelGeometry:
         head_dim_k=head_dim("attention.key_length"),
         head_dim_v=head_dim("attention.value_length"),
         n_attention_layers=n_attention_layers,
+        n_experts=number("expert_count") or 0,
     )
 
 
@@ -89,6 +92,18 @@ def estimate_vram(
     kv_mb = math.ceil(kv_bytes / MIB)
     total = weights_mb + mmproj_mb + kv_mb + COMPUTE_OVERHEAD_MB
     return VramEstimate(weights_mb, mmproj_mb, kv_mb, COMPUTE_OVERHEAD_MB, total)
+
+
+# حصة أوزان الخبراء من نموذج MoE تقريبًا؛ الباقي (انتباه، تضمين) يبقى على الكرت دائمًا
+MOE_EXPERT_SHARE = 0.85
+
+
+def gpu_weight_bytes(model_bytes: int, geometry: ModelGeometry, cpu_moe_layers: int) -> int:
+    """أوزان الكرت بعد إبقاء خبراء أول N طبقة في الرام (--n-cpu-moe)؛ تقدير لا قياس."""
+    if geometry.n_experts <= 1 or cpu_moe_layers <= 0 or geometry.n_layers <= 0:
+        return model_bytes
+    layers = min(cpu_moe_layers, geometry.n_layers)
+    return int(model_bytes * (1 - MOE_EXPERT_SHARE * layers / geometry.n_layers))
 
 
 def fits(

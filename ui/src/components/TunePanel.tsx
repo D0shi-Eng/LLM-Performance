@@ -12,7 +12,8 @@ interface Props {
   format: (value: number, fractionDigits?: number) => string;
 }
 
-const MAX_TRIALS = 5;
+// أساس + دفعتان + KV + سياق + MoE×2 + مسودة؛ مرشحو MoE والمسودة يظهرون عند الحاجة فقط
+const MAX_TRIALS = 8;
 
 /** الضبط التلقائي: تجربة فعلية لكل مرشح ثم توصية صادقة يمكن تطبيقها كنسخة جديدة. */
 export function TunePanel({ report, format }: Props) {
@@ -20,6 +21,7 @@ export function TunePanel({ report, format }: Props) {
   const profiles = useProfiles();
   const [chosen, setChosen] = useState("");
   const [trials, setTrials] = useState(MAX_TRIALS);
+  const [draft, setDraft] = useState("");
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const running = report?.running ?? false;
 
@@ -71,11 +73,26 @@ export function TunePanel({ report, format }: Props) {
           disabled={running}
           onChange={(value) => setTrials(value ?? 0)}
         />
+        <label className="field">
+          <span>{t("tune.draft")}</span>
+          <input
+            dir="ltr"
+            value={draft}
+            maxLength={400}
+            disabled={running}
+            placeholder={t("tune.draft_placeholder")}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+        </label>
       </div>
       <p className="muted">{t("tune.rules")}</p>
       <div className="actions">
         {running ? (
-          <button type="button" className="button-danger" onClick={() => void act(async () => void (await cancelTune()))}>
+          <button
+            type="button"
+            className="button-danger"
+            onClick={() => void act(async () => void (await cancelTune()))}
+          >
             {t("tune.cancel")}
           </button>
         ) : (
@@ -83,7 +100,7 @@ export function TunePanel({ report, format }: Props) {
             type="button"
             className="button-primary"
             disabled={!chosen || trials < 1 || trials > MAX_TRIALS}
-            onClick={() => void act(async () => void (await runTune(chosen, trials)))}
+            onClick={() => void act(async () => void (await runTune(chosen, trials, draft.trim() || null)))}
           >
             {t("tune.run")}
           </button>

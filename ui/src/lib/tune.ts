@@ -29,10 +29,10 @@ export interface TuneReport {
 
 export const tuneStatus = () => apiFetch<TuneReport | null>("/api/tune/status");
 
-export const runTune = (id: string, maxTrials: number) =>
+export const runTune = (id: string, maxTrials: number, draftModel: string | null = null) =>
   apiFetch<{ running: boolean }>("/api/tune/run", {
     method: "POST",
-    body: JSON.stringify({ id, max_trials: maxTrials }),
+    body: JSON.stringify({ id, max_trials: maxTrials, draft_model: draftModel }),
   });
 
 export const cancelTune = () => apiFetch<{ running: boolean }>("/api/tune/cancel", { method: "POST" });

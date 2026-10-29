@@ -1,4 +1,10 @@
-from llmperf.domain.vram import ModelGeometry, estimate_vram, fits, geometry_from_metadata
+from llmperf.domain.vram import (
+    ModelGeometry,
+    estimate_vram,
+    fits,
+    geometry_from_metadata,
+    gpu_weight_bytes,
+)
 
 MB = 2**20
 HYBRID_META = {
@@ -57,3 +63,24 @@ def test_fits_respects_headroom():
     estimate = estimate_vram(geometry, 6870 * MB, 0, 16384, "q4_0", "q4_0", False)
     assert fits(estimate, total_mb=16311, other_used_mb=0)
     assert not fits(estimate, total_mb=8192, other_used_mb=500)
+
+
+def test_experts_kept_on_cpu_reduce_gpu_weights_only_for_moe():
+    moe = ModelGeometry(48, 4, 128, 128, 48, n_experts=128)
+    dense = ModelGeometry(48, 4, 128, 128, 48)
+    size = 17_000_000_000
+    assert gpu_weight_bytes(size, moe, 0) == size
+    assert gpu_weight_bytes(size, dense, 24) == size
+    half = gpu_weight_bytes(size, moe, 24)
+    assert size * 0.5 < half < size * 0.6
+    assert gpu_weight_bytes(size, moe, 999) == gpu_weight_bytes(size, moe, 48)
+
+
+def test_expert_count_is_read_from_metadata():
+    meta = (
+        {**HYBRID_META, "qwen35.expert_count": 128} if "qwen35.block_count" in HYBRID_META else None
+    )
+    if meta is None:
+        arch = HYBRID_META["general.architecture"]
+        meta = {**HYBRID_META, f"{arch}.expert_count": 128}
+    assert geometry_from_metadata(meta).n_experts == 128

@@ -278,7 +278,8 @@
     "library_invalid_query": "Type between {{min}} and {{max}} characters.",
     "library_invalid_repo": "Invalid repository name.",
     "library_repo_not_found": "Repository not found.",
-    "library_disk_error": "Could not write to the models folder (space or permissions)."
+    "library_disk_error": "Could not write to the models folder (space or permissions).",
+    "tune_invalid_draft": "The draft model must be a full path to an existing .gguf file."
   },
   "lab": {
     "title": "Performance lab",
@@ -335,7 +336,7 @@
     "trials": "Candidates",
     "run": "Start tuning",
     "cancel": "Cancel tuning",
-    "rules": "Each candidate changes one thing from the current setup: micro-batch size (-ub), then KV q8_0, then double context. Every candidate is really started and measured (4096 prompt → 128 generated × 3), then stopped. Requires no other llama server running. About 40 s per candidate.",
+    "rules": "Each candidate changes one thing from the current setup: micro-batch size (-ub), then KV q8_0, then double context; for MoE models keeping experts in RAM: move half, then all of them to the GPU; with a draft model: speculative decoding. Every candidate is really started and measured (4096 prompt → 128 generated × 3), then stopped; anything that does not fit is skipped. Requires no other llama server running. About 40 s per candidate.",
     "candidate": "Candidate",
     "estimate": "Estimate (MB)",
     "vram": "Actual (MB)",
@@ -354,7 +355,9 @@
       "baseline": "Current setup"
     },
     "drift_detected": "Conditions changed during tuning: the baseline moved {{pct}}% between start and end (usually heat). Results are unreliable; let the GPU cool and tune again.",
-    "drift_ok": "Baseline re-measured at the end: only {{pct}}% change — conditions were stable."
+    "drift_ok": "Baseline re-measured at the end: only {{pct}}% change — conditions were stable.",
+    "draft": "Draft model for speculative decoding (optional)",
+    "draft_placeholder": "Path to a small GGUF from the same family"
   },
   "discovery": {
     "title": "Local servers",

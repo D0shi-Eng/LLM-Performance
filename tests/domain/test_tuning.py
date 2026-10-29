@@ -1,5 +1,6 @@
 from llmperf.domain.profile import parse_command
 from llmperf.domain.tuning import Candidate, tuning_candidates
+from llmperf.domain.vram import ModelGeometry
 
 BASE = parse_command(
     ["s.exe", "-m", "m.gguf", "-c", "16384", "--cache-type-k", "q4_0", "--cache-type-v", "q4_0"],
@@ -80,3 +81,42 @@ def test_short_kv_flags_are_replaced_not_duplicated():
     kv = {c.name: c for c in tuning_candidates(base)}["kv-q8_0"]
     assert (kv.profile.flags["-ctk"], kv.profile.flags["-ctv"]) == ("q8_0", "q8_0")
     assert "--cache-type-k" not in kv.profile.flags
+
+
+MOE = ModelGeometry(
+    n_layers=48, n_kv_heads=4, head_dim_k=128, head_dim_v=128, n_attention_layers=48, n_experts=128
+)
+DENSE = ModelGeometry(
+    n_layers=64, n_kv_heads=8, head_dim_k=128, head_dim_v=128, n_attention_layers=64
+)
+
+
+def test_moe_with_experts_on_cpu_tries_moving_them_to_gpu():
+    base = parse_command(["s.exe", "-m", "m.gguf", "-c", "16384", "--n-cpu-moe", "20"], "x")
+    moe = {c.name: c for c in tuning_candidates(base, MOE)}
+    assert moe["moe-cpu-10"].profile.flags["--n-cpu-moe"] == 10
+    assert "--n-cpu-moe" not in moe["moe-cpu-0"].profile.flags
+
+
+def test_no_moe_candidates_when_all_experts_already_on_gpu_or_model_is_dense():
+    names_moe = names(tuning_candidates(BASE, MOE))
+    names_dense = names(tuning_candidates(BASE, DENSE))
+    assert not any(n.startswith("moe") for n in names_moe + names_dense)
+
+
+def test_draft_model_candidate_keeps_draft_on_gpu():
+    draft = {c.name: c for c in tuning_candidates(BASE, None, r"D:\m\draft-0.6b.gguf")}["draft"]
+    flags = draft.profile.flags
+    assert (flags["-md"], flags["-ngld"], flags["--draft-max"]) == (
+        r"D:\m\draft-0.6b.gguf",
+        999,
+        16,
+    )
+
+
+def test_existing_draft_tries_other_draft_lengths():
+    base = parse_command(["s.exe", "-m", "m.gguf", "-md", "d.gguf"], "x")
+    assert [n for n in names(tuning_candidates(base)) if n.startswith("draft")] == [
+        "draft-max-8",
+        "draft-max-32",
+    ]

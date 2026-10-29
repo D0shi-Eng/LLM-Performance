@@ -52,3 +52,27 @@ def test_invalid_trial_count(env):
         "/api/tune/run", headers=HEADERS, json={"id": "bonsai2-27b", "max_trials": 9}
     )
     assert response.status_code == 422
+
+
+def test_draft_model_must_be_an_existing_absolute_gguf(env, tmp_path):
+    env.seed_profile()
+    for draft in ["draft.gguf", str(tmp_path / "missing.gguf"), str(tmp_path / "notes.txt"), 5]:
+        response = env.client.post(
+            "/api/tune/run", headers=HEADERS, json={"id": "bonsai2-27b", "draft_model": draft}
+        )
+        assert response.json()["error"]["code"] == "tune.invalid_draft", draft
+
+
+def test_draft_model_becomes_a_measured_candidate(env, tmp_path):
+    env.seed_profile()
+    draft = tmp_path / "draft-0.6b.gguf"
+    draft.write_bytes(b"GGUF" + b"\0" * 64)
+    with env.client:
+        env.client.post(
+            "/api/tune/run",
+            headers=HEADERS,
+            json={"id": "bonsai2-27b", "max_trials": 8, "draft_model": str(draft)},
+        )
+        report = wait_for_report(env)
+    trials = {t["name"]: t for t in report["trials"]}
+    assert trials["draft"]["flags"]["-md"] == str(draft)

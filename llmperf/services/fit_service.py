@@ -8,11 +8,13 @@ from pathlib import Path
 
 from llmperf.domain.profile import ModelProfile
 from llmperf.domain.vram import (
+    ModelGeometry,
     VramEstimate,
     estimate_vram,
     fits,
     free_mb,
     geometry_from_metadata,
+    gpu_weight_bytes,
 )
 from llmperf.services.server_supervisor import FitResult
 
@@ -23,6 +25,8 @@ DEFAULT_KV_TYPE = "f16"
 _CTX_FLAGS = ("-c", "--ctx-size")
 _KV_K_FLAGS = ("--cache-type-k", "-ctk")
 _KV_V_FLAGS = ("--cache-type-v", "-ctv")
+_CPU_MOE_FLAGS = ("--n-cpu-moe", "-ncmoe")
+_DRAFT_FLAGS = ("-md", "--model-draft")
 _NO_MMPROJ_OFFLOAD = "--no-mmproj-offload"
 
 GpuTotals = tuple[int, int]  # (الإجمالي، المستخدم الآن) بالميغابايت
@@ -49,9 +53,13 @@ class FitService:
     def evaluate(self, profile: ModelProfile) -> ProfileFit:
         flags = profile.flags
         mmproj_bytes = profile.mmproj.stat().st_size if profile.mmproj else 0
+        geometry = self.geometry(profile)
+        cpu_moe = int(_first(flags, _CPU_MOE_FLAGS, 0))
+        weights = gpu_weight_bytes(profile.model.stat().st_size, geometry, cpu_moe)
         estimate = estimate_vram(
-            geometry_from_metadata(self._metadata(profile.model)),
-            model_bytes=profile.model.stat().st_size,
+            geometry,
+            # نموذج المسودة (التفكيك التنبؤي) يُحمَّل على الكرت أيضًا
+            model_bytes=weights + _draft_bytes(flags),
             mmproj_bytes=mmproj_bytes,
             n_ctx=int(_first(flags, _CTX_FLAGS, DEFAULT_CTX)),
             kv_k=str(_first(flags, _KV_K_FLAGS, DEFAULT_KV_TYPE)),
@@ -63,6 +71,9 @@ class FitService:
             return ProfileFit(estimate, None, None, None)
         total, used = totals
         return ProfileFit(estimate, total, free_mb(total, used), fits(estimate, total, used))
+
+    def geometry(self, profile: ModelProfile) -> ModelGeometry:
+        return geometry_from_metadata(self._metadata(profile.model))
 
     def check(self, profile: ModelProfile) -> FitResult:
         """صيغة المشرف: كرت غير مقروء لا يمنع هنا؛ بوابة المستشعر تتولى ذلك."""
@@ -82,3 +93,11 @@ class FitService:
 
 def _first(flags: Mapping[str, object], names: tuple[str, ...], default: object) -> object:
     return next((flags[name] for name in names if name in flags), default)
+
+
+def _draft_bytes(flags: Mapping[str, object]) -> int:
+    draft = _first(flags, _DRAFT_FLAGS, None)
+    if not isinstance(draft, str):
+        return 0
+    path = Path(draft)
+    return path.stat().st_size if path.is_file() else 0

@@ -137,7 +137,7 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
 
     results = ResultsStore(data / "results.db")
     lab = _build_lab(fake, client, gpu, results)
-    tuner = Tuner(TunerDeps(supervisor, lab, fits.evaluate, gpu, profiles))
+    tuner = Tuner(TunerDeps(supervisor, lab, fits.evaluate, gpu, profiles, geometry=fits.geometry))
 
     async def cancel_jobs() -> None:
         # الإيقاف الحراري يلغي أي قياس أو ضبط قبل إيقاف الخادم

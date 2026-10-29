@@ -18,6 +18,7 @@ from llmperf.domain.bench import MIN_EFFECT, BenchCase, BenchRun, Summary, verdi
 from llmperf.domain.ports import GpuSource
 from llmperf.domain.profile import ModelProfile, profile_hash
 from llmperf.domain.tuning import Candidate, tuning_candidates
+from llmperf.domain.vram import ModelGeometry
 from llmperf.services.bench_lab import BenchRefused, BenchRequest
 from llmperf.services.fit_service import ProfileFit
 from llmperf.services.server_supervisor import StartRefused, SupervisorSnapshot, SupervisorState
@@ -89,6 +90,8 @@ class TunerDeps:
     evaluate_fit: Callable[[ModelProfile], ProfileFit]
     gpu: GpuSource
     profiles: ProfileSink
+    # شكل النموذج (عدد الخبراء والطبقات) لمرشحي MoE؛ None يعطّل هؤلاء المرشحين
+    geometry: Callable[[ModelProfile], ModelGeometry] | None = None
 
 
 class Tuner:
@@ -119,9 +122,15 @@ class Tuner:
         except StartRefused as refused:
             raise TuneRefused(refused.code, **refused.params) from refused
 
-    async def run(self, base: ModelProfile, max_trials: int = DEFAULT_TRIALS) -> TuneReport:
+    async def run(
+        self,
+        base: ModelProfile,
+        max_trials: int = DEFAULT_TRIALS,
+        draft_model: str | None = None,
+    ) -> TuneReport:
         self.preflight(base)
-        candidates = tuning_candidates(base)[: max(1, max_trials)]
+        geometry = self._deps.geometry(base) if self._deps.geometry else None
+        candidates = tuning_candidates(base, geometry, draft_model)[: max(1, max_trials)]
         self._candidates = {c.name: c for c in candidates}
         self._cancel_requested = False
         trials: list[Trial] = []
