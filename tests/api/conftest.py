@@ -11,6 +11,7 @@ from llmperf.adapters.settings_store import SettingsStore
 from llmperf.adapters.switchable_probe import SwitchableServerProbe
 from llmperf.api.app import create_app
 from llmperf.api.context import ApiContext
+from llmperf.dev.fake_control import build_fake_control
 from llmperf.domain.advisor import BALANCED_PLAN
 from llmperf.domain.profile import parse_command
 from llmperf.services.advisor_service import AdvisorService, MachineFacts
@@ -42,6 +43,7 @@ class Env:
         self.model = tmp_path / "model.gguf"
         self.model.write_bytes(b"GGUF" + b"\0" * 1024)
         self.world = World()
+        self.control = build_fake_control(tmp_path / "changes.jsonl")
         self.clock = [0.0]
         self.hub = make_hub(self.clock)
         self.settings = SettingsStore(tmp_path / "settings.json")
@@ -94,6 +96,8 @@ class Env:
                 read_facts=lambda: MachineFacts(self.plan, 4800, "AX5U6000C3616G-DTLAB"),
                 set_power_plan=self._switch_plan,
             ),
+            tweaks=self.control.tweaks,
+            helper=self.control.helper,
         )
         self.app = create_app(self.context, TOKEN, PORT, static_dir=None, run_background=False)
         self.client = TestClient(self.app, base_url=f"http://{HOST}")

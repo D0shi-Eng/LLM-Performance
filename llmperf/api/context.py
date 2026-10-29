@@ -12,12 +12,14 @@ from llmperf.services.advisor_service import AdvisorService
 from llmperf.services.bench_lab import BenchLab
 from llmperf.services.discovery_service import DiscoveryService
 from llmperf.services.fit_service import FitService
+from llmperf.services.helper_service import HelperService
 from llmperf.services.log_buffer import LogBuffer
 from llmperf.services.profile_importer import ProfileImporter
 from llmperf.services.server_supervisor import ServerSupervisor
 from llmperf.services.telemetry_hub import TelemetryHub
 from llmperf.services.thermal_guard import ThermalGuard
 from llmperf.services.tuner import Tuner
+from llmperf.services.tweak_service import TweakService
 
 
 @dataclass(frozen=True)
@@ -37,3 +39,5 @@ class ApiContext:
     discovery: DiscoveryService
     tuner: Tuner
     advisor: AdvisorService
+    tweaks: TweakService
+    helper: HelperService

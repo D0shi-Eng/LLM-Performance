@@ -1,0 +1,127 @@
+/* مركز التحكم: شبكة بطاقات، صفوف إعدادات، مفتاح تشغيل، ومنزلق حد الطاقة */
+
+.control-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+
+.history-card {
+  margin-block-start: var(--gap);
+}
+
+.tweak-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.tweak-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 10px;
+  border-block-end: 1px solid var(--border);
+}
+
+.tweak-row:last-child {
+  border-block-end: none;
+}
+
+.tweak-text {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.tweak-badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tweak-control {
+  flex-shrink: 0;
+}
+
+.switch {
+  position: relative;
+  inline-size: 46px;
+  block-size: 26px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: background 160ms ease;
+}
+
+.switch[aria-checked="true"] {
+  background: var(--accent);
+}
+
+.switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.switch-thumb {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+  transition: inset-inline-start 160ms ease;
+}
+
+.switch[aria-checked="true"] .switch-thumb {
+  inset-inline-start: 23px;
+}
+
+.power-limit {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 220px;
+}
+
+.power-limit input[type="range"] {
+  accent-color: var(--accent);
+}
+
+.power-value {
+  font-weight: 600;
+}
+
+.pill-helper-on,
+.pill-change-applied {
+  background: color-mix(in srgb, var(--ok) 15%, transparent);
+  color: var(--ok);
+}
+
+.pill-helper-starting {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.pill-helper-off,
+.pill-change-reverted {
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.pill-change-failed {
+  background: color-mix(in srgb, var(--danger) 15%, transparent);
+  color: var(--danger);
+}
+
+@media (width <= 900px) {
+  .control-grid {
+    grid-template-columns: 1fr;
+  }
+}

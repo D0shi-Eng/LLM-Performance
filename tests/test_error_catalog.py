@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CODE_CALLS = re.compile(
-    r"""(?:error|StartRefused|BenchRefused|TuneRefused|ProfileError|BenchError|_fail)\(\s*"([a-z_]+\.[a-z_]+)\"""",
+    r"""(?:(?:error|StartRefused|BenchRefused|TuneRefused|ProfileError|BenchError|TweakError|_fail)\(|HelperResponse\(False,)\s*"([a-z_]+\.[a-z_]+)\"""",
 )
 
 

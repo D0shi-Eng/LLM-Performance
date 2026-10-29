@@ -83,7 +83,8 @@
     "logs": "Logs",
     "settings": "Settings",
     "label": "Main navigation",
-    "lab": "Lab"
+    "lab": "Lab",
+    "control": "Control"
   },
   "gpu": {
     "title": "GPU details",
@@ -236,7 +237,25 @@
     "request_invalid_seconds": "Invalid history range (between {{min}} and {{max}} seconds).",
     "request_invalid_source": "Unknown log source.",
     "security_bad_host": "Request rejected: unexpected host.",
-    "security_bad_origin": "Request rejected: unexpected origin."
+    "security_bad_origin": "Request rejected: unexpected origin.",
+    "request_invalid_body": "Invalid request.",
+    "tweak_unknown": "Unknown setting.",
+    "tweak_invalid_value": "That value is not allowed for this setting.",
+    "tweak_invalid_target": "Invalid name (for programs: a file name like game.exe).",
+    "tweak_out_of_range": "Outside the allowed range ({{min}}–{{max}}).",
+    "tweak_read_failed": "Could not read the setting: {{reason}}",
+    "tweak_write_failed": "Windows refused the change: {{reason}}",
+    "tweak_target_not_found": "The item no longer exists.",
+    "tweak_unchanged": "The setting already has that value.",
+    "tweak_verify_failed": "The change did not stick, so the original value was restored.",
+    "helper_unavailable": "Deep control is off or the helper is not responding.",
+    "helper_bad_request": "The helper refused a request outside its allowed list.",
+    "helper_bad_response": "Unrecognized response from the helper.",
+    "change_not_found": "That change is not in the history.",
+    "change_already_reverted": "That change was already undone.",
+    "change_not_applied": "That change was never applied.",
+    "change_superseded": "A newer change exists on the same setting; undo it first.",
+    "restore_point_failed": "Could not create a restore point (System Protection may be off)."
   },
   "lab": {
     "title": "Performance lab",
@@ -358,5 +377,103 @@
       "gpu_hot": "GPU at {{temp_c}}°C. Improve airflow or undervolt.",
       "gpu_power_capped": "The GPU runs at its power limit ({{limit_w}} W), the maximum allowed. Undervolting can raise clocks at the same power."
     }
+  },
+  "center": {
+    "applied": "Change applied and verified. You can undo it from the history.",
+    "apply": "Apply",
+    "reset_default": "Default",
+    "range": "Allowed {{min}}–{{max}} W · default {{fallback}}",
+    "needs_admin": "Deep control",
+    "needs_reboot": "After restart",
+    "helper": {
+      "title": "Deep control",
+      "state_on": "Active",
+      "state_starting": "Installed · starting",
+      "state_off": "Off",
+      "explain": "Some settings (GPU power limit, HAGS, priorities, machine-wide startup apps, restore point) need administrator rights. Enabling asks for your approval once through a Windows prompt; after that they work without prompts. The helper runs a fixed list of commands only and closes with the tool.",
+      "enable": "Enable deep control",
+      "disable": "Disable",
+      "check": "Check status",
+      "testing_note": "Testing build: the helper runs from the project folder. The commercial build installs it under Program Files so no program can modify it."
+    },
+    "system": {
+      "title": "System and GPU"
+    },
+    "items": {
+      "power_plan": {
+        "title": "Power plan",
+        "desc": "High performance keeps the CPU from down-clocking during generation."
+      },
+      "game_mode": {
+        "title": "Game Mode",
+        "desc": "Windows prioritizes the foreground app and defers background updates."
+      },
+      "hags": {
+        "title": "Hardware-accelerated GPU scheduling",
+        "desc": "Lowers frame latency in modern games; needs a restart."
+      },
+      "gpu_power_limit": {
+        "title": "GPU power limit",
+        "desc": "Lowering it cuts heat and noise for a small performance loss; reapplied automatically after a restart."
+      },
+      "startup_app": {
+        "title": "Startup app"
+      },
+      "process_priority": {
+        "title": "Program priority"
+      }
+    },
+    "plans": {
+      "balanced": "Balanced",
+      "high": "High performance",
+      "saver": "Power saver"
+    },
+    "values": {
+      "on": "On",
+      "off": "Off",
+      "absent": "Default",
+      "watts": "{{watts}} W"
+    },
+    "startup": {
+      "title": "Startup apps",
+      "desc": "Disabled the same way Task Manager does it: nothing is deleted, and it can always be undone.",
+      "empty": "No startup apps registered.",
+      "name": "App",
+      "scope": "Scope",
+      "enabled": "Runs at sign-in",
+      "scope_user": "Your account",
+      "scope_machine": "All users"
+    },
+    "priority": {
+      "title": "Program priority",
+      "desc": "A permanent priority Windows applies every time the program starts (model server or a game). Realtime is never allowed because it can freeze the machine. Remove a rule by undoing it in the history.",
+      "levels": {
+        "none": "No rule",
+        "normal": "Normal",
+        "above_normal": "Above normal",
+        "high": "High"
+      },
+      "add_placeholder": "Program name, e.g. game.exe",
+      "add": "Add rule"
+    },
+    "history": {
+      "title": "Change history",
+      "empty": "No settings changed yet.",
+      "when": "When",
+      "setting": "Setting",
+      "change": "Before → after",
+      "status": "Status",
+      "revert": "Undo",
+      "revert_all": "Undo all",
+      "restore_point": "System restore point",
+      "restore_created": "System restore point created.",
+      "restore_recent": "A restore point from the last 24 hours exists; Windows will not create another until then.",
+      "statuses": {
+        "applied": "Applied",
+        "failed": "Failed",
+        "reverted": "Undone"
+      }
+    },
+    "title": "Control center"
   }
 }

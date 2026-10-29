@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import sys
 import time
 from collections.abc import Callable
+from pathlib import Path
 
 import httpx
 from fastapi import FastAPI
@@ -17,7 +19,10 @@ from llmperf.adapters.env_probe import (
     set_power_plan,
 )
 from llmperf.adapters.gguf_reader import read_gguf_metadata
+from llmperf.adapters.helper.pipe import PipeClient, current_user_sid, pipe_name
+from llmperf.adapters.helper.task import request_elevated, run_task, task_exists
 from llmperf.adapters.host_metrics import PsutilHost
+from llmperf.adapters.journal_store import JournalStore
 from llmperf.adapters.llama_http import LlamaHttp
 from llmperf.adapters.llama_probe import LlamaServerProbe
 from llmperf.adapters.llama_process import JobProcessLauncher
@@ -28,9 +33,12 @@ from llmperf.adapters.profile_store import ProfileStore
 from llmperf.adapters.results_store import ResultsStore
 from llmperf.adapters.settings_store import SettingsStore
 from llmperf.adapters.switchable_probe import SwitchableServerProbe
+from llmperf.adapters.windows.drivers import build_drivers
+from llmperf.adapters.windows.registry import WinRegistry
 from llmperf.api.app import create_app
 from llmperf.api.context import ApiContext
 from llmperf.dev import fake_server
+from llmperf.dev.fake_control import build_fake_control
 from llmperf.dev.fake_sources import FakeGpuSource, FakeHostSource, FakeServerProbe
 from llmperf.domain.ports import GpuSource
 from llmperf.domain.rate import GenerationRateTracker
@@ -41,17 +49,20 @@ from llmperf.services.advisor_service import AdvisorService, MachineFacts
 from llmperf.services.bench_lab import BenchLab, BenchLabDeps, ServerInfo
 from llmperf.services.discovery_service import DiscoveryService
 from llmperf.services.fit_service import FitService, GpuTotals
+from llmperf.services.helper_service import HelperDeps, HelperService
 from llmperf.services.log_buffer import LogBuffer
 from llmperf.services.profile_importer import ProfileImporter
 from llmperf.services.server_supervisor import ServerSupervisor, SupervisorDeps
 from llmperf.services.telemetry_hub import TelemetryHub
 from llmperf.services.thermal_guard import ThermalGuard
 from llmperf.services.tuner import Tuner, TunerDeps
+from llmperf.services.tweak_service import TweakService
 from llmperf.shell.paths import app_data_dir, ui_dist_dir
 from llmperf.shell.tray_holder import TrayHolder
 
 # الخادم الحالي على هذا الجهاز؛ يُراقب ولا يُلمس
 EXTERNAL_SERVER_URL = "http://127.0.0.1:8080"
+_PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
@@ -126,6 +137,7 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
     guard = ThermalGuard(thresholds, supervisor, notifier, cancel_jobs)
     guard_holder.append(guard)
 
+    tweaks, helper = _build_control(fake, data)
     context = ApiContext(
         hub=hub,
         settings=settings,
@@ -142,6 +154,8 @@ def build_app(fake: bool, token: str, port: int, tray: TrayHolder) -> FastAPI:
         discovery=discovery,
         tuner=tuner,
         advisor=advisor,
+        tweaks=tweaks,
+        helper=helper,
     )
     return create_app(context, token, port, static_dir=ui_dist_dir(), on_shutdown=[client.aclose])
 
@@ -248,3 +262,26 @@ def _build_discovery(fake: bool, client: httpx.AsyncClient, own_port: int) -> Di
 def _read_machine_facts() -> MachineFacts:
     configured, part = read_ram_info()
     return MachineFacts(read_power_plan(), configured, part)
+
+
+def _build_control(fake: bool, data: Path) -> tuple[TweakService, HelperService]:
+    if fake:
+        # سجل منفصل حتى لا تختلط تغييرات الوضع الوهمي بسجل الجهاز الحقيقي
+        control = build_fake_control(data / "fake-changes.jsonl")
+        return control.tweaks, control.helper
+    channel = PipeClient(pipe_name(current_user_sid()))
+    tweaks = TweakService(
+        build_drivers(WinRegistry()), JournalStore(data / "changes.jsonl"), channel
+    )
+    pythonw = Path(sys.executable).with_name("pythonw.exe")
+    helper = HelperService(
+        HelperDeps(
+            channel=channel,
+            task_exists=task_exists,
+            run_task=run_task,
+            request_install=lambda: request_elevated(pythonw, _PROJECT_ROOT, "--install"),
+            request_uninstall=lambda: request_elevated(pythonw, _PROJECT_ROOT, "--uninstall"),
+            on_ready=tweaks.reapply,
+        )
+    )
+    return tweaks, helper
