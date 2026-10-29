@@ -1,3 +1,5 @@
+import subprocess
+
 from llmperf.adapters.discovery import DiscoveredServer
 from llmperf.domain.advisor import BALANCED_PLAN, HIGH_PERFORMANCE_PLAN
 from llmperf.services.advisor_service import AdvisorService, MachineFacts
@@ -16,9 +18,12 @@ class World:
         self.reads = 0
         self.switched = []
         self.found = []
+        self.fail = False
 
     def facts(self):
         self.reads += 1
+        if self.fail:
+            raise subprocess.TimeoutExpired("powershell", 10)
         return MachineFacts(
             power_plan=self.plan, ram_configured_mhz=4800, ram_part="AX5U6000C3616G-DTLAB"
         )
@@ -82,3 +87,23 @@ def test_unknown_action_is_rejected():
 
     with pytest.raises(ValueError):
         World().service().apply("format_disk")
+
+
+def test_slow_system_query_never_breaks_advice():
+    # خلل حقيقي: Get-CimInstance تجاوز 10 ثوانٍ عند الإقلاع فأعاد /api/advisor خطأ 500
+    world, clock = World(), [0.0]
+    world.fail = True
+    service = world.service(now=lambda: clock[0])
+    codes = [a.code for a in service.advice()]
+    assert "power.balanced_plan" not in codes
+    world.fail = False
+    assert "power.balanced_plan" in [a.code for a in service.advice()]
+
+
+def test_failed_refresh_keeps_last_known_facts():
+    world, clock = World(), [0.0]
+    service = world.service(now=lambda: clock[0])
+    service.advice()
+    world.fail = True
+    clock[0] = 61.0
+    assert "ram.below_rated" in [a.code for a in service.advice()]

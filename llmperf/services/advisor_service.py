@@ -35,6 +35,9 @@ class MachineFacts:
     ram_part: str
 
 
+_UNKNOWN_FACTS = MachineFacts(power_plan="", ram_configured_mhz=None, ram_part="")
+
+
 class AdvisorService:
     def __init__(
         self,
@@ -77,9 +80,14 @@ class AdvisorService:
 
     def _facts_cached(self) -> MachineFacts:
         if self._facts is None or self._now() - self._facts_at >= FACTS_TTL_S:
-            self._facts = self._read_facts()
-            self._facts_at = self._now()
-        return self._facts
+            try:
+                self._facts = self._read_facts()
+                self._facts_at = self._now()
+            except Exception as exc:
+                # استعلام نظام بطيء أو فاشل (WMI عند الإقلاع) لا يُسقط المستشار:
+                # نبقي آخر حقائق معروفة، أو "غير معروف"، ونعيد المحاولة في الطلب التالي
+                _log.warning("Machine facts unavailable: %s", exc)
+        return self._facts or _UNKNOWN_FACTS
 
     def _competing(self) -> list[str]:
         """خوادم نماذج أخرى تحجز ذاكرة الكرت غير الخادم المراقَب."""
