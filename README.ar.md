@@ -9,11 +9,12 @@
 </p>
 
 <p align="center">
+  <a href="LICENSE"><img alt="الرخصة" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
   <img alt="المنصة" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6">
   <img alt="كرت الشاشة" src="https://img.shields.io/badge/GPU-NVIDIA-76B900">
   <img alt="بايثون" src="https://img.shields.io/badge/python-3.13-3776AB">
   <img alt="الواجهة" src="https://img.shields.io/badge/UI-React%2018%20%2B%20TypeScript-61DAFB">
-  <img alt="الاختبارات" src="https://img.shields.io/badge/tests-640%20py%20%C2%B7%2075%20unit%20%C2%B7%2023%20e2e-2ea44f">
+  <img alt="الاختبارات" src="https://img.shields.io/badge/tests-641%20py%20%C2%B7%2075%20unit%20%C2%B7%2023%20e2e-2ea44f">
   <img alt="التغطية" src="https://img.shields.io/badge/coverage-92%25-2ea44f">
 </p>
 
@@ -329,7 +330,7 @@ $env:LLMPERF_FAKE = "1"; .\llmperf.cmd
 
 | المجموعة | الأمر | النتيجة |
 |---|---|---|
-| وحدات وتكامل بايثون (pytest) | `uv run pytest` | 640 ناجح، تغطية أسطر 92%، والتحذيرات تُعامل كأخطاء |
+| وحدات وتكامل بايثون (pytest) | `uv run pytest` | 641 ناجح، تغطية أسطر 92%، والتحذيرات تُعامل كأخطاء |
 | وحدات الواجهة (vitest) | `cd ui; npm test` | 75 ناجح |
 | من الطرف للطرف (Playwright مع الخادم الحقيقي في وضع العرض) | `cd ui; npm run e2e` | 23 ناجح، منها لقطات مقارنة بصرية باللغتين |
 | الفحص الساكن والأنواع | `uv run ruff check .` و `cd ui; npm run lint; npx tsc -b` | نظيف |
@@ -364,11 +365,13 @@ docs/         المواصفات وخطط التنفيذ والصور
 ## الخطط القادمة
 
 - مُثبّت موقّع داخل Program Files مع تحديثات تلقائية
-- تفعيل ترخيص دون اتصال للنسخة التجارية
 - دعم كروت من شركات أخرى عبر منفذ الكرت الحالي
+- المساهمات مرحّب بها: افتح Issue لمناقشة التغيير قبل طلب الدمج
 
 ## الترخيص
 
-ملكية خاصة. © 2026 D0shi-Eng. جميع الحقوق محفوظة. الكود منشور للشفافية والمراجعة، ولا يُمنح أي ترخيص بنسخه أو إعادة توزيعه أو استخدامه تجاريًا دون إذن كتابي.
+مفتوح المصدر برخصة [Apache 2.0](LICENSE). حقوق النشر 2026 D0shi-Eng. راجع [NOTICE](NOTICE) للإسناد والمكونات الخارجية.
+
+llama.cpp وOllama وLM Studio وIntel PresentMon مشاريع مستقلة برخصها الخاصة؛ الاستوديو يعمل معها لكنه لا يتضمنها.
 
 </div>

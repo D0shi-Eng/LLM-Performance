@@ -27,7 +27,7 @@ LLM Performance Studio runs local model servers and, when you enable deep contro
 ## Residual risks and limits
 
 - **Same-user programs can use the closed command list.** The app window runs with normal rights, so the helper pipe admits your own user. A program already running as you could ask the helper for the same limited actions the app can (for example, change a program's CPU priority, the GPU power limit, or the startup type of one of the eight listed services). It cannot run code as administrator, write arbitrary registry keys, or launch arbitrary programs.
-- **No code signing yet.** The installer and binaries are not signed; that is part of the commercial-readiness phase.
+- **No code signing yet.** There is no signed installer or signed binary yet; signing is planned together with the installer.
 - **Helper upgrade.** If deep control was enabled with a build older than this protection, the old scheduled task still points into the project folder. The studio no longer starts it and shows *Enable deep control* again. Enabling it once more (one UAC prompt) replaces the task with the protected one. Disabling deep control removes the task and the protected folder.
 
 ## Audit log (2026-11-29)
@@ -43,6 +43,7 @@ LLM Performance Studio runs local model servers and, when you enable deep contro
 | 7 | Low | Two concurrent download requests could both start | Fixed: slot reserved under the lock |
 | 8 | Low | No browser security headers | Fixed: CSP, nosniff, frame and referrer policies |
 | 9 | Dependencies | 11 npm advisories (2 critical, dev only; 1 moderate in the shipped bundle) and 1 Python CVE | Fixed: upgrades, 0 known vulnerabilities |
+| 10 | Functional | The first protected install ran `icacls /T`, which left every file with an empty access list, so the helper could not start (fails closed, no exposure) | Fixed: ACL on the root only, inherited by the content; verified with Windows `AccessCheck` that a non-admin token is denied write, append, delete and ACL change |
 
 No secrets, tokens, keys or personal data were found in any of the 59 commits of the history (every blob scanned).
 
@@ -77,7 +78,7 @@ No secrets, tokens, keys or personal data were found in any of the 59 commits of
 ## مخاطر متبقية وحدود معروفة
 
 - **برامج المستخدم نفسه تستطيع طلب الأوامر المغلقة.** نافذة التطبيق تعمل بصلاحيات عادية، لذلك يسمح الأنبوب لحسابك. أي برنامج يعمل بحسابك يستطيع طلب الإجراءات المحدودة نفسها التي يطلبها التطبيق (مثل أولوية برنامج، أو حد طاقة الكرت، أو نوع تشغيل إحدى الخدمات الثماني). لكنه لا يستطيع تشغيل كود بصلاحيات مدير، ولا كتابة مفاتيح سجل عشوائية، ولا تشغيل برامج عشوائية.
-- **لا توقيع رقمي بعد.** المُثبّت والملفات غير موقّعة، وهذا جزء من مرحلة الجاهزية التجارية.
+- **لا توقيع رقمي بعد.** لا يوجد مُثبّت أو ملف تنفيذي موقّع حتى الآن، والتوقيع مخطط مع المُثبّت.
 - **ترقية المساعد.** إن فُعّل التحكم العميق بنسخة أقدم من هذه الحماية فالمهمة القديمة ما زالت تشير لمجلد المشروع. الاستوديو لم يعد يشغّلها، ويعرض «تفعيل التحكم العميق» من جديد، وتفعيله مرة أخرى (نافذة UAC واحدة) يستبدلها بالمهمة المحمية. وإلغاء التحكم العميق يحذف المهمة والمجلد المحمي.
 
 ## سجل الفحص (2026-11-29)
@@ -93,6 +94,7 @@ No secrets, tokens, keys or personal data were found in any of the 59 commits of
 | 7 | منخفضة | طلبا تنزيل متزامنان كانا يستطيعان البدء معًا | أُصلحت: حجز الخانة تحت القفل |
 | 8 | منخفضة | لا ترويسات أمان للمتصفح | أُصلحت: CSP وnosniff وسياسات الإطار والمُحيل |
 | 9 | الاعتماديات | 11 تنبيهًا في npm (2 حرجة لأدوات التطوير فقط، و1 متوسطة في الحزمة المنشورة) وثغرة بايثون واحدة | أُصلحت بالترقية: 0 ثغرات معروفة |
+| 10 | وظيفية | التثبيت المحمي الأول استخدم `icacls /T` فترك كل ملف بقائمة صلاحيات فارغة ولم يعمل المساعد (فشل مغلق بلا انكشاف) | أُصلحت: الصلاحيات على الجذر فقط ويرثها المحتوى، وتحقّق `AccessCheck` أن رمزًا بلا صلاحيات مدير يُمنع من الكتابة والإلحاق والحذف وتغيير الصلاحيات |
 
 لم يُعثر على أي أسرار أو رموز أو مفاتيح أو بيانات شخصية في أي من الـ 59 commit في السجل (فُحص كل ملف مخزّن).
 

@@ -1,0 +1,13 @@
+LLM Performance Studio
+Copyright 2026 D0shi-Eng
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It relies on third-party open-source components, each under its own license,
+including FastAPI, Uvicorn, httpx, psutil, pywebview, pywin32, Pillow,
+pystray, nvidia-ml-py, React, i18next, uPlot and the Fontsource font
+packages (IBM Plex Sans, IBM Plex Sans Arabic, Geist Mono, Silkscreen).
+
+It can work with, but does not include or redistribute, llama.cpp
+(llama-server), Ollama, LM Studio and Intel PresentMon. Those are obtained
+separately by the user under their own licenses.

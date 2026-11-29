@@ -7,11 +7,12 @@
 </p>
 
 <p align="center">
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache%202.0-blue"></a>
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6">
   <img alt="GPU" src="https://img.shields.io/badge/GPU-NVIDIA-76B900">
   <img alt="Python" src="https://img.shields.io/badge/python-3.13-3776AB">
   <img alt="UI" src="https://img.shields.io/badge/UI-React%2018%20%2B%20TypeScript-61DAFB">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-640%20py%20%C2%B7%2075%20unit%20%C2%B7%2023%20e2e-2ea44f">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-641%20py%20%C2%B7%2075%20unit%20%C2%B7%2023%20e2e-2ea44f">
   <img alt="Coverage" src="https://img.shields.io/badge/coverage-92%25-2ea44f">
 </p>
 
@@ -295,7 +296,7 @@ The full write-up and how to report a vulnerability are in [SECURITY.md](SECURIT
 
 | Suite | Command | Result |
 |---|---|---|
-| Python unit and integration (pytest) | `uv run pytest` | 640 passed, 92 % line coverage, warnings treated as errors |
+| Python unit and integration (pytest) | `uv run pytest` | 641 passed, 92 % line coverage, warnings treated as errors |
 | UI unit (vitest) | `cd ui; npm test` | 75 passed |
 | End-to-end (Playwright, real backend in demo mode) | `cd ui; npm run e2e` | 23 passed, including visual snapshots in both languages |
 | Lint and types | `uv run ruff check .`, `cd ui; npm run lint; npx tsc -b` | clean |
@@ -326,9 +327,11 @@ docs/         design specs, implementation plans, images
 ## Roadmap
 
 - Signed installer under Program Files, with automatic updates
-- Offline license activation for the commercial edition
 - Support for more GPU vendors behind the existing GPU port
+- Contributions are welcome: open an issue to discuss a change before a pull request
 
 ## License
 
-Proprietary. © 2026 D0shi-Eng. All rights reserved. The source is published for transparency and review; no license is granted to copy, redistribute or use it commercially without written permission.
+Open source under the [Apache License 2.0](LICENSE). Copyright 2026 D0shi-Eng. See [NOTICE](NOTICE) for attribution and third-party components.
+
+llama.cpp, Ollama, LM Studio and Intel PresentMon are separate projects under their own licenses; the studio works with them but does not include them.

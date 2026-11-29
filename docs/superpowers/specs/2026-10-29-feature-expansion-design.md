@@ -1,6 +1,6 @@
-# مزايا تجارية — أربع مراحل
+# توسيع المزايا — أربع مراحل
 
-التاريخ: 2026-10-29 · بناءً على بحث المنافسين (LM Studio، Jan، llm-server، Process Lasso، Razer Cortex، NVIDIA App، CapFrameX، WinUtil، O&O ShutUp10++). اختيار المالك: المراحل الأربع كلها.
+التاريخ: 2026-10-29 · بناءً على مراجعة أدوات مشابهة (LM Studio، Jan، llm-server، Process Lasso، Razer Cortex، NVIDIA App، CapFrameX، WinUtil، O&O ShutUp10++). اختيار المالك: المراحل الأربع كلها.
 
 المبدأ الحاكم: كل تغيير على الجهاز يمر بنفس مسار مركز التحكم (أصل ← كتابة ← تحقق ← سجل ← تراجع). لا ميزة "تحسين" بلا قياس أو تراجع.
 
