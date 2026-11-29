@@ -107,7 +107,7 @@ export function Models({ snapshot }: Props) {
       <section className="model-main">
         {notice ? (
           <p className={`alert alert-${notice.tone}`} role={notice.tone === "error" ? "alert" : "status"}>
-            {t(notice.key, notice.params)}
+            {t(notice.key, notice.params ?? {})}
           </p>
         ) : null}
         {selected ? (
