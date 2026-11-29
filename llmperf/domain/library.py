@@ -11,8 +11,8 @@ from dataclasses import dataclass
 from typing import Literal
 
 # كل جزء يبدأ بحرف أو رقم ولا يحوي ".." أبدًا: الاسم يدخل في رابط ومسار مجلد
-REPO_ID = re.compile(r"^(?!.*\.\.)[A-Za-z0-9][\w.-]{0,95}/[A-Za-z0-9][\w.-]{0,95}$")
-GGUF_PATH = re.compile(r"^(?!.*\.\.)[\w./ -]{1,200}\.gguf$", re.IGNORECASE)
+REPO_ID = re.compile(r"^(?!.*\.\.)[A-Za-z0-9][\w.-]{0,95}/[A-Za-z0-9][\w.-]{0,95}\Z")
+GGUF_PATH = re.compile(r"^(?!.*\.\.)[\w./ -]{1,200}\.gguf\Z", re.IGNORECASE)
 _SPLIT_PART = re.compile(r"-\d{5}-of-\d{5}\.gguf$", re.IGNORECASE)
 _MIB = 1024 * 1024
 # هامش السياق (~8k) ومخازن الحساب فوق الأوزان

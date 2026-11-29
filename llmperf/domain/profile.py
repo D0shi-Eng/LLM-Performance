@@ -37,8 +37,8 @@ class ProfileError(Exception):
         self.params = params
 
 
-_INTEGER = re.compile(r"^-?\d+$")
-_NUMERIC = re.compile(r"^-?\d+(\.\d+)?$")
+_INTEGER = re.compile(r"^-?\d+\Z")
+_NUMERIC = re.compile(r"^-?\d+(\.\d+)?\Z")
 
 
 @dataclass(frozen=True)

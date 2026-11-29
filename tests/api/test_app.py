@@ -109,3 +109,21 @@ def test_shutdown_callbacks_run_when_app_stops(env):
     with TestClient(app):
         assert closed == []
     assert closed == ["http"]
+
+
+def test_responses_carry_security_headers(env):
+    response = env.client.get("/api/telemetry/latest", headers=HEADERS)
+    csp = response.headers["Content-Security-Policy"]
+    assert "default-src 'self'" in csp
+    assert "frame-ancestors 'none'" in csp
+    assert "object-src 'none'" in csp
+    assert f"ws://127.0.0.1:{PORT}" in csp
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["X-Frame-Options"] == "DENY"
+    assert response.headers["Referrer-Policy"] == "no-referrer"
+
+
+def test_rejected_requests_also_carry_security_headers(env):
+    response = env.client.get("/api/telemetry/latest", headers={"Host": "attacker.test"})
+    assert response.status_code == 403
+    assert response.headers["X-Content-Type-Options"] == "nosniff"

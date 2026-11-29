@@ -6,7 +6,7 @@ import json
 import re
 from pathlib import Path
 
-_NAME = re.compile(r"^[\w.-]{1,120}\.csv$")
+_NAME = re.compile(r"^[\w.-]{1,120}\.csv\Z")
 
 
 class SessionMetaStore:

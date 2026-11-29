@@ -1,3 +1,4 @@
+import contextlib
 import threading
 import time
 
@@ -160,3 +161,43 @@ def test_repo_names_cannot_escape(repo):
 )
 def test_real_repo_names_pass(repo):
     assert check_repo(repo) == repo
+
+
+class SlowListingHub(FakeHub):
+    """قائمة الملفات تتأخر حتى يدخل طلبا تنزيل متزامنان معًا قبل أن يُسجَّل أي منهما."""
+
+    def __init__(self):
+        super().__init__(gate=threading.Event())
+        self.barrier = threading.Barrier(2, timeout=0.5)
+
+    def files(self, repo):
+        with contextlib.suppress(threading.BrokenBarrierError):
+            self.barrier.wait()
+        return FILES
+
+
+def test_concurrent_starts_allow_only_one_download(tmp_path):
+    hub = SlowListingHub()
+    service, _, _ = make(tmp_path, hub)
+    outcomes = []
+
+    def attempt(path):
+        try:
+            service.start("org/model-GGUF", path)
+            outcomes.append("started")
+        except LibraryError as exc:
+            outcomes.append(exc.code)
+
+    threads = [
+        threading.Thread(target=attempt, args=(p,))
+        for p in ("model-Q4_K_M.gguf", "model-Q8_0.gguf")
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(5)
+    service.cancel()
+    hub.gate.set()
+    wait_done(service)
+    assert sorted(outcomes) == ["library.busy", "started"]
+    assert len(hub.downloads) == 1

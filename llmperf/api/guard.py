@@ -12,9 +12,45 @@ from llmperf.api.security import check_host, check_origin, token_matches
 TOKEN_HEADER = "X-LLMPerf-Token"
 
 
+def security_headers(port: int) -> dict[str, str]:
+    """دفاع إضافي: لا سكربتات أو اتصالات إلا من الأداة نفسها، ولا تضمين في إطار."""
+    sockets = " ".join(f"ws://{host}:{port}" for host in ("127.0.0.1", "localhost"))
+    policy = "; ".join(
+        (
+            "default-src 'self'",
+            "script-src 'self'",
+            # React وuPlot يضبطان التنسيق عبر خاصية style؛ لا سكربتات مضمّنة مسموحة
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: blob:",
+            "font-src 'self' data:",
+            f"connect-src 'self' {sockets}",
+            "object-src 'none'",
+            "base-uri 'none'",
+            "form-action 'none'",
+            "frame-ancestors 'none'",
+        )
+    )
+    return {
+        "Content-Security-Policy": policy,
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+        "Cross-Origin-Opener-Policy": "same-origin",
+    }
+
+
 def install_guard(app: FastAPI, token: str, port: int) -> None:
+    headers = security_headers(port)
+
     @app.middleware("http")
     async def guard(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await _checked(request, call_next)
+        response.headers.update(headers)
+        return response
+
+    async def _checked(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         if not check_host(request.headers.get("host"), port):

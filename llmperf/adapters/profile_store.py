@@ -17,8 +17,8 @@ from llmperf.domain.profile import DEFAULT_LOAD_TIMEOUT_S, ModelProfile, Profile
 
 __all__ = ["ProfileError", "ProfileStore"]
 
-_VALID_ID = re.compile(r"^[a-z0-9-]{1,48}$")
-_VERSION_FILE = re.compile(r"^v(\d+)\.toml$")
+_VALID_ID = re.compile(r"^[a-z0-9-]{1,48}\Z")
+_VERSION_FILE = re.compile(r"^v(\d+)\.toml\Z")
 
 
 class ProfileStore:

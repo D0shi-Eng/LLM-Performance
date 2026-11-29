@@ -7,7 +7,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-EXE_NAME = re.compile(r"^[\w.-]{1,64}\.exe$", re.IGNORECASE)
+EXE_NAME = re.compile(r"^[\w.-]{1,64}\.exe\Z", re.IGNORECASE)
 MAX_GAMES = 50
 CAPTURE_MIN_S = 5
 CAPTURE_MAX_S = 120

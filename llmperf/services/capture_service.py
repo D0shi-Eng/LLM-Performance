@@ -18,7 +18,7 @@ from llmperf.domain.ports import HelperChannel
 from llmperf.domain.session_sensors import SensorSummary
 from llmperf.domain.tweaks import TweakError
 
-FILE_NAME = re.compile(r"^(\d{8}-\d{6})_([\w.-]{1,64}\.exe)\.csv$", re.IGNORECASE)
+FILE_NAME = re.compile(r"^(\d{8}-\d{6})_([\w.-]{1,64}\.exe)\.csv\Z", re.IGNORECASE)
 MAX_SESSIONS = 50
 # مهلة بعد انتهاء المدة حتى ينهي PresentMon كتابة الملف
 _FINISH_GRACE_S = 5.0

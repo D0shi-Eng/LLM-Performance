@@ -17,8 +17,8 @@ TweakValue = bool | int | str | None
 Kind = Literal["toggle", "choice", "range"]
 Category = Literal["power", "gpu", "gaming", "startup", "process", "privacy", "services"]
 
-_GUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
-_STARTUP_ENTRY = re.compile(r"^(user|machine):[^\\/\x00]{1,200}$")
+_GUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\Z")
+_STARTUP_ENTRY = re.compile(r"^(user|machine):[^\\/\x00-\x1f]{1,200}\Z")
 
 POWER_SAVER = "a1841308-3542-4d2b-b34f-5bbd0f7d6b6d"
 BALANCED = "381b4222-f694-41f0-9685-ff5bb260df2e"

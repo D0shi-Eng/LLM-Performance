@@ -78,6 +78,7 @@ class LibraryService:
         self._deps = deps
         self._lock = threading.Lock()
         self._state: DownloadState | None = None
+        self._starting = False
         self._cancel = threading.Event()
 
     def search(self, query: object) -> list[HubModel]:
@@ -98,17 +99,23 @@ class LibraryService:
 
     def start(self, repo: object, path: object) -> DownloadState:
         repo_id = check_repo(repo)
+        # حجز الخانة تحت القفل قبل جلب القائمة: طلبان متزامنان لا يبدآن تنزيلين معًا
         with self._lock:
-            if self._state is not None and self._state.status == "downloading":
+            if self._starting or (self._state is not None and self._state.status == "downloading"):
                 raise LibraryError("library.busy")
-        # الملف يجب أن يكون في قائمة المستودع نفسها: لا مسارات من خارجها
-        file = next((f for f in self._model_files(repo_id) if f.path == path), None)
-        if file is None:
-            raise LibraryError("library.file_not_found")
-        self._cancel = threading.Event()
-        state = DownloadState(repo_id, file.path, file.size, 0, 0.0, "downloading")
-        with self._lock:
-            self._state = state
+            self._starting = True
+        try:
+            # الملف يجب أن يكون في قائمة المستودع نفسها: لا مسارات من خارجها
+            file = next((f for f in self._model_files(repo_id) if f.path == path), None)
+            if file is None:
+                raise LibraryError("library.file_not_found")
+            self._cancel = threading.Event()
+            state = DownloadState(repo_id, file.path, file.size, 0, 0.0, "downloading")
+            with self._lock:
+                self._state = state
+        finally:
+            with self._lock:
+                self._starting = False
         threading.Thread(target=self._download, args=(repo_id, file), daemon=True).start()
         return state
 
