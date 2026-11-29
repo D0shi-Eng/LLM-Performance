@@ -1,8 +1,42 @@
+# Python
 .venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+build/
+dist/
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
 .coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# UI
 node_modules/
 ui/dist/
+ui/test-results/
+ui/playwright-report/
+ui/blob-report/
+
+# Local tooling and work folders (not part of the product)
+.serena/
+.superpowers/
+graphify-out/
+.graphifyignore
+.claude/
+.vscode/
+.idea/
+
+# Secrets and local environment — never committed
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+
+# Logs and runtime data
 *.log
+*.db
+*.sqlite
