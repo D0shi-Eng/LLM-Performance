@@ -69,11 +69,14 @@ def stage_helper(home: Path, base_prefix: Path, site_packages: Path, package_dir
 
 
 def harden_acl(home: Path, run: Runner | None = None) -> bool:
-    """صلاحيات صريحة بلا وراثة: لا يعتمد الأمان على صلاحيات المجلد الأب."""
+    """صلاحيات صريحة على الجذر بلا وراثة من Program Files، والمحتوى يرثها منه.
+
+    لا /T: تطبيق /inheritance:r على كل ملف يتركه بقائمة صلاحيات فارغة فلا يعمل أبدًا.
+    """
     argv = [str(system_dir() / "icacls.exe"), str(home), "/inheritance:r"]
     for grant in _ACL_GRANTS:
         argv += ["/grant:r", grant]
-    argv += ["/T", "/C", "/Q"]
+    argv += ["/C", "/Q"]
     return (run or _run)(argv) == 0
 
 

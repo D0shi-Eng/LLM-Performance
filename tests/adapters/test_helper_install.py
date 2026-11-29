@@ -110,6 +110,8 @@ def test_acl_allows_users_read_execute_only(tmp_path):
     assert "*S-1-5-32-544:(OI)(CI)F" in grants
     assert "*S-1-5-32-545:(OI)(CI)RX" in grants
     assert "*S-1-5-11" not in grants
+    # /T كان يزيل الوراثة من كل ملف فيتركه بلا صلاحيات
+    assert "/T" not in argv
 
 
 def test_protected_runtime_check(tmp_path):
@@ -203,3 +205,34 @@ def test_staged_runtime_really_imports_the_helper_in_isolated_mode(tmp_path):
     location, venv_on_path = result.stdout.split()
     assert Path(location).is_relative_to(home)
     assert venv_on_path == "False"
+
+
+def _aces(path: Path) -> dict[str, int]:
+    import win32security
+
+    sd = win32security.GetFileSecurity(str(path), win32security.DACL_SECURITY_INFORMATION)
+    dacl = sd.GetSecurityDescriptorDacl()
+    found: dict[str, int] = {}
+    for i in range(dacl.GetAceCount() if dacl else 0):
+        _, mask, sid = dacl.GetAce(i)
+        name = win32security.ConvertSidToStringSid(sid)
+        found[name] = found.get(name, 0) | mask
+    return found
+
+
+def test_real_acl_reaches_files_already_inside_the_folder(tmp_path):
+    """تكامل حقيقي مع icacls: الملفات الموجودة قبل الضبط ترث الصلاحيات ولا تبقى بلا قائمة."""
+    home = tmp_path / "home"
+    (home / "runtime").mkdir(parents=True)
+    exe = home / "runtime" / "pythonw.exe"
+    exe.write_bytes(b"MZ")
+    try:
+        assert install.harden_acl(home)
+        aces = _aces(exe)
+        read_execute = 0x1200A9
+        assert aces.get("S-1-5-32-545", 0) & read_execute == read_execute, aces
+        assert aces.get("S-1-5-32-544", 0) & 0x1F01FF == 0x1F01FF, aces
+        # المستخدمون لا يكتبون: لا FILE_WRITE_DATA ولا FILE_APPEND_DATA ولا DELETE
+        assert aces.get("S-1-5-32-545", 0) & (0x2 | 0x4 | 0x10000) == 0, aces
+    finally:
+        subprocess.run(["icacls", str(home), "/reset", "/T", "/C", "/Q"], check=False)
