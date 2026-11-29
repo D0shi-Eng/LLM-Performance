@@ -420,7 +420,7 @@
       "enable": "Enable deep control",
       "disable": "Disable",
       "check": "Check status",
-      "testing_note": "Testing build: the helper runs from the project folder. The commercial build installs it under Program Files so no program can modify it."
+      "protected_note": "Enabling copies the helper to Program Files, where only administrators can write, so no other program can change what runs with elevated rights. If you enabled it before this update, enable it once more."
     },
     "items": {
       "power_plan": {

@@ -38,7 +38,7 @@ export function HelperCard({ helper, busy, onEnable, onDisable, onCheck }: Props
           {t("center.helper.check")}
         </button>
       </div>
-      <p className="alert alert-info">{t("center.helper.testing_note")}</p>
+      <p className="alert alert-info">{t("center.helper.protected_note")}</p>
     </section>
   );
 }
