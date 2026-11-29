@@ -29,7 +29,8 @@ def test_user_may_run_but_not_modify_the_task():
 def test_action_is_the_fixed_serve_command():
     root = parsed()
     assert root.find(".//t:Command", NS).text.endswith("pythonw.exe")
-    assert root.find(".//t:Arguments", NS).text == "-m llmperf.helper --serve"
+    # -I: لا مجلد عمل ولا متغيرات PYTHON* ولا site المستخدم في مسار الاستيراد
+    assert root.find(".//t:Arguments", NS).text == "-I -B -m llmperf.helper --serve"
     assert root.find(".//t:ExecutionTimeLimit", NS).text == "PT0S"
 
 

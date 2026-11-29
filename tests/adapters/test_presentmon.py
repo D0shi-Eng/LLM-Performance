@@ -7,6 +7,7 @@ from llmperf.adapters.presentmon import (
     is_signed_by_intel,
     read_frame_times,
 )
+from llmperf.adapters.windows.system_tools import powershell_exe, system_modules
 from llmperf.domain.tweaks import TweakError
 
 
@@ -68,6 +69,7 @@ def test_signature_must_be_valid_and_from_intel(tmp_path, output, trusted):
 
     def run(argv, env):
         seen["env"] = env["LLMPERF_SIGNED_FILE"]
+        seen["modules"] = env["PSModulePath"]
         seen["argv"] = argv
         return output
 
@@ -75,6 +77,8 @@ def test_signature_must_be_valid_and_from_intel(tmp_path, output, trusted):
     # المسار لا يدخل نص أمر PowerShell أبدًا
     assert str(tmp_path) not in " ".join(seen["argv"])
     assert seen["env"] == str(tmp_path / "pm.exe")
+    assert seen["argv"][0] == powershell_exe()
+    assert seen["modules"] == system_modules()
 
 
 def test_capturer_refuses_missing_or_untrusted_binary(tmp_path):
@@ -106,3 +110,39 @@ def test_capturer_launches_and_names_the_file(tmp_path):
     name = capturer.start("cs2.exe", 20)
     assert name.endswith("_cs2.exe.csv")
     assert launched[0][launched[0].index("--output_file") + 1] == str(tmp_path / "caps" / name)
+
+
+def test_capturer_runs_a_verified_copy_from_the_protected_folder(tmp_path):
+    """المصدر في مجلد يكتبه المستخدم؛ المساعد ينسخه لمجلد محمي ويفحص النسخة ويشغّلها هي."""
+    source = tools(tmp_path, "PresentMon-2.6.0-x64.exe")
+    (source / "PresentMon-2.6.0-x64.exe").write_bytes(b"MZ-intel")
+    protected = tmp_path / "protected"
+    verified, launched = [], []
+    capturer = FrameCapturer(
+        source,
+        tmp_path / "caps",
+        verify=lambda exe: verified.append(exe) or True,
+        launch=launched.append,
+        protected_tools=protected,
+    )
+    capturer.start("cs2.exe", 20)
+    copy = protected / "PresentMon-2.6.0-x64.exe"
+    assert verified == [copy]
+    assert launched[0][0] == str(copy)
+    assert copy.read_bytes() == b"MZ-intel"
+
+
+def test_capturer_refuses_an_untrusted_copy_and_does_not_launch(tmp_path):
+    launched = []
+    capturer = FrameCapturer(
+        tools(tmp_path, "PresentMon-2.6.0-x64.exe"),
+        tmp_path / "caps",
+        verify=lambda exe: False,
+        launch=launched.append,
+        protected_tools=tmp_path / "protected",
+    )
+    with pytest.raises(TweakError) as refused:
+        capturer.start("cs2.exe", 20)
+    assert refused.value.code == "capture.untrusted"
+    assert launched == []
+    assert not (tmp_path / "protected" / "PresentMon-2.6.0-x64.exe").exists()

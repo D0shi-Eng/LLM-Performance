@@ -9,6 +9,8 @@ import subprocess
 from collections.abc import Callable, Sequence
 from typing import Literal
 
+from llmperf.adapters.windows.system_tools import powershell_argv, powershell_env
+
 Outcome = Literal["created", "recent", "failed"]
 
 # وصف ثابت: لا يمر أي نص من المستخدم إلى PowerShell
@@ -18,7 +20,7 @@ _SCRIPT = (
     "-RestorePointType MODIFY_SETTINGS -WarningVariable w -ErrorAction Stop; "
     "if ($w) { 'RECENT' } else { 'CREATED' }"
 )
-_COMMAND = ["powershell", "-NoProfile", "-NonInteractive", "-Command", _SCRIPT]
+_COMMAND = powershell_argv(_SCRIPT)
 
 
 def _run(argv: Sequence[str]) -> subprocess.CompletedProcess[str]:
@@ -27,6 +29,7 @@ def _run(argv: Sequence[str]) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         text=True,
         timeout=180,
+        env=powershell_env(),
         creationflags=subprocess.CREATE_NO_WINDOW,
         check=False,
     )

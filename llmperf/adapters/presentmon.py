@@ -1,13 +1,14 @@
 """PresentMon من Intel: التقاط أزمنة الإطار لبرنامج واحد لمدة محددة، وقراءة ملف CSV الناتج.
 
 الالتقاط يحتاج صلاحيات مدير (ETW) فيُنفَّذ داخل المساعد. قبل كل تشغيل نتحقق أن الملف
-موقّع من Intel، لأن مجلد الأدوات قابل للكتابة بحساب المستخدم في نسخة الاختبار.
+موقّع من Intel. مجلد الأدوات يكتبه المستخدم، لذلك يُنسخ الملف أولًا لمجلد محمي لا يكتبه
+إلا المدير، ثم تُفحص النسخة وتُشغَّل هي؛ فلا يمكن تبديل الملف بين الفحص والتشغيل.
 """
 
 from __future__ import annotations
 
 import csv
-import os
+import shutil
 import subprocess
 import time
 from collections.abc import Callable, Sequence
@@ -15,6 +16,7 @@ from pathlib import Path
 
 import psutil
 
+from llmperf.adapters.windows.system_tools import powershell_argv, powershell_env
 from llmperf.domain.tweaks import TweakError
 
 SESSION_NAME = "LLMPerfCapture"
@@ -91,8 +93,8 @@ def _run_powershell(argv: Sequence[str], env: dict[str, str]) -> str:
 
 
 def is_signed_by_intel(exe: Path, run: Runner = _run_powershell) -> bool:
-    env = {**os.environ, "LLMPERF_SIGNED_FILE": str(exe)}
-    command = ["powershell", "-NoProfile", "-NonInteractive", "-Command", _SIGNATURE_SCRIPT]
+    env = powershell_env({"LLMPERF_SIGNED_FILE": str(exe)})
+    command = powershell_argv(_SIGNATURE_SCRIPT)
     try:
         status, _, subject = run(command, env).partition("|")
     except (OSError, subprocess.TimeoutExpired):
@@ -110,18 +112,23 @@ class FrameCapturer:
         verify: Callable[[Path], bool] = is_signed_by_intel,
         launch: Callable[[list[str]], object] | None = None,
         clock: Callable[[], float] = time.time,
+        protected_tools: Path | None = None,
     ) -> None:
         self._tools_dir = tools_dir
+        self._protected_tools = protected_tools
         self._captures_dir = captures_dir
         self._verify = verify
         self._launch = launch or _launch_detached
         self._clock = clock
 
     def start(self, process: str, seconds: int) -> str:
-        exe = find_presentmon(self._tools_dir)
-        if exe is None:
+        source = find_presentmon(self._tools_dir)
+        if source is None:
             raise TweakError("capture.unavailable")
+        exe = self._stage(source)
         if not self._verify(exe):
+            if exe != source:
+                exe.unlink(missing_ok=True)
             raise TweakError("capture.untrusted")
         self._captures_dir.mkdir(parents=True, exist_ok=True)
         stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(self._clock()))
@@ -131,6 +138,18 @@ class FrameCapturer:
         except OSError as exc:
             raise TweakError("capture.failed", reason=str(exc)) from exc
         return name
+
+    def _stage(self, source: Path) -> Path:
+        """نسخة في المجلد المحمي (إن وُجد) حتى لا يتغير الملف بعد فحص توقيعه."""
+        if self._protected_tools is None:
+            return source
+        self._protected_tools.mkdir(parents=True, exist_ok=True)
+        target = self._protected_tools / source.name
+        try:
+            shutil.copyfile(source, target)
+        except OSError as exc:
+            raise TweakError("capture.failed", reason=str(exc)) from exc
+        return target
 
 
 def _launch_detached(argv: list[str]) -> object:

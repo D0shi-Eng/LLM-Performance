@@ -23,8 +23,9 @@ from llmperf.adapters.env_probe import (
 )
 from llmperf.adapters.gguf_reader import read_gguf_metadata
 from llmperf.adapters.gpu_processes import graphics_processes
+from llmperf.adapters.helper.install import helper_home, helper_pythonw
 from llmperf.adapters.helper.pipe import PipeClient, current_user_sid, pipe_name
-from llmperf.adapters.helper.task import request_elevated, run_task, task_exists
+from llmperf.adapters.helper.task import request_elevated, run_task, task_is_current
 from llmperf.adapters.hf_hub import HubClient
 from llmperf.adapters.host_metrics import PsutilHost
 from llmperf.adapters.journal_store import JournalStore
@@ -321,18 +322,21 @@ def _build_control(
         build_drivers(WinRegistry()), JournalStore(data / "changes.jsonl"), channel
     )
     pythonw = Path(sys.executable).with_name("pythonw.exe")
+    home = helper_home()
     helper = HelperService(
         HelperDeps(
             channel=channel,
-            task_exists=task_exists,
+            # مهمة قديمة تشير لمجلد المشروع لا تُعد مثبتة: تُعرض "تثبيت" فيُعاد تسجيلها محميةً
+            task_exists=lambda: task_is_current(helper_pythonw(home)),
             run_task=run_task,
             request_install=lambda: request_elevated(pythonw, _PROJECT_ROOT, "--install"),
             request_uninstall=lambda: request_elevated(pythonw, _PROJECT_ROOT, "--uninstall"),
             on_ready=tweaks.reapply,
         )
     )
-    captures_dir, tools_dir = data / "captures", data / "tools" / "presentmon"
-    meta = SessionMetaStore(captures_dir)
+    # المساعد يكتب الالتقاطات في مجلده المحمي (قراءة فقط للمستخدم)؛ البيانات الوصفية تبقى عندنا
+    captures_dir, tools_dir = home / "captures", data / "tools" / "presentmon"
+    meta = SessionMetaStore(data / "captures")
     captures = CaptureService(
         channel,
         list_files=lambda: [path.name for path in captures_dir.glob("*.csv")],

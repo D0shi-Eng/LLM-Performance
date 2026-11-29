@@ -8,6 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from llmperf.adapters.windows.system_tools import powershell_argv, powershell_env
 from llmperf.shell.icon import write_ico
 from llmperf.shell.paths import app_data_dir
 
@@ -43,13 +44,8 @@ def install_shortcuts() -> list[Path]:
     for lnk in targets:
         lnk.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(
-            [
-                "powershell",
-                "-NoProfile",
-                "-NonInteractive",
-                "-Command",
-                shortcut_script(lnk, pythonw, _PROJECT_ROOT, icon),
-            ],
+            powershell_argv(shortcut_script(lnk, pythonw, _PROJECT_ROOT, icon)),
+            env=powershell_env(),
             check=True,
             creationflags=subprocess.CREATE_NO_WINDOW,
         )

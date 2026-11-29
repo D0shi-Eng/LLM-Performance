@@ -9,6 +9,7 @@ from collections.abc import Callable
 
 import pynvml
 
+from llmperf.adapters.windows.system_tools import powershell_argv, powershell_env, tool
 from llmperf.domain.bench import EnvFingerprint
 
 _log = logging.getLogger(__name__)
@@ -38,7 +39,7 @@ def read_ram_speed() -> str:
 
 
 def read_power_plan() -> str:
-    return parse_power_plan(_run(["powercfg", "/getactivescheme"]))
+    return parse_power_plan(_run([tool("powercfg"), "/getactivescheme"]))
 
 
 def probe_environment(
@@ -69,12 +70,13 @@ def _safe[T](reader: Callable[[], T], fallback: T) -> T:
 
 
 def _powershell(command: str) -> str:
-    return _run(["powershell", "-NoProfile", "-NonInteractive", "-Command", command]).strip()
+    return _run(powershell_argv(command), powershell_env()).strip()
 
 
-def _run(argv: list[str]) -> str:
+def _run(argv: list[str], env: dict[str, str] | None = None) -> str:
     completed = subprocess.run(
         argv,
+        env=env,
         capture_output=True,
         text=True,
         timeout=_TIMEOUT_S,
@@ -100,5 +102,5 @@ def read_ram_info() -> tuple[int | None, str]:
 
 def set_power_plan(guid: str) -> bool:
     """تبديل خطة الطاقة (لا يحتاج صلاحيات مدير) ثم التحقق من أنها صارت فعالة."""
-    _run(["powercfg", "/setactive", guid])
+    _run([tool("powercfg"), "/setactive", guid])
     return read_power_plan() == guid

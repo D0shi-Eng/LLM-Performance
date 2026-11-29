@@ -9,11 +9,15 @@ from __future__ import annotations
 import ctypes
 import subprocess
 import tempfile
-from collections.abc import Sequence
+import xml.etree.ElementTree as ET
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from xml.sax.saxutils import escape
 
+from llmperf.adapters.windows.system_tools import tool
+
 TASK_NAME = r"LLMPerf\Helper"
+_NS = {"t": "http://schemas.microsoft.com/windows/2004/02/mit/task"}
 _SW_HIDE = 0
 # ShellExecute يرجع قيمة أكبر من 32 عند النجاح
 _SHELL_OK = 32
@@ -43,7 +47,7 @@ def task_xml(user_sid: str, pythonw: Path, workdir: Path) -> str:
   <Actions Context="Author">
     <Exec>
       <Command>{escape(str(pythonw))}</Command>
-      <Arguments>-m llmperf.helper --serve</Arguments>
+      <Arguments>-I -B -m llmperf.helper --serve</Arguments>
       <WorkingDirectory>{escape(str(workdir))}</WorkingDirectory>
     </Exec>
   </Actions>
@@ -53,7 +57,7 @@ def task_xml(user_sid: str, pythonw: Path, workdir: Path) -> str:
 
 def _schtasks(args: Sequence[str]) -> int:
     result = subprocess.run(
-        ["schtasks", *args],
+        [tool("schtasks"), *args],
         capture_output=True,
         timeout=30,
         creationflags=subprocess.CREATE_NO_WINDOW,
@@ -74,8 +78,33 @@ def delete_task() -> bool:
     return _schtasks(["/Delete", "/TN", TASK_NAME, "/F"]) == 0
 
 
-def task_exists() -> bool:
-    return _schtasks(["/Query", "/TN", TASK_NAME]) == 0
+def query_task_xml() -> str | None:
+    result = subprocess.run(
+        [tool("schtasks"), "/Query", "/TN", TASK_NAME, "/XML"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+        check=False,
+    )
+    return result.stdout if result.returncode == 0 else None
+
+
+def parse_task_command(xml: str) -> str | None:
+    # schtasks يعلن UTF-16 في الترويسة بينما النص مفكوك أصلًا؛ نحذفها قبل التحليل
+    body = xml.split("?>", 1)[1] if xml.lstrip().startswith("<?xml") else xml
+    try:
+        node = ET.fromstring(body).find(".//t:Actions/t:Exec/t:Command", _NS)
+    except ET.ParseError:
+        return None
+    return node.text.strip() if node is not None and node.text else None
+
+
+def task_is_current(expected: Path, query: Callable[[], str | None] = query_task_xml) -> bool:
+    """المهمة مثبتة وتشير للمفسّر المحمي؛ مهمة قديمة تشير لمجلد المشروع لا تُعد مثبتة."""
+    xml = query()
+    command = parse_task_command(xml) if xml else None
+    return command is not None and command.lower() == str(expected).lower()
 
 
 def run_task() -> bool:
